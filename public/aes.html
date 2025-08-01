@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="shortcut icon" href="./images/icon/aes.png" type="image/x-icon">
+    <title>AES加解密工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #2a2a2a;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #333 0%, #444 100%);
+            padding: 30px;
+            text-align: center;
+            border-bottom: 2px solid #555;
+        }
+
+        .header h1 {
+            color: #fff;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .header p {
+            color: #ccc;
+            font-size: 1.1rem;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .section {
+            margin-bottom: 30px;
+            background: #333;
+            border-radius: 8px;
+            padding: 25px;
+            border: 1px solid #444;
+        }
+
+        .section h2 {
+            color: #fff;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section h2::before {
+            content: '';
+            width: 4px;
+            height: 20px;
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            border-radius: 2px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #ddd;
+            font-weight: 500;
+        }
+
+        input,
+        textarea,
+        select {
+            width: 100%;
+            padding: 12px;
+            background: #1a1a1a;
+            border: 2px solid #555;
+            border-radius: 6px;
+            color: #fff;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        input:focus,
+        textarea:focus,
+        select:focus {
+            outline: none;
+            border-color: #4CAF50;
+            box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+            font-family: 'Courier New', monospace;
+        }
+
+        button {
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+
+        button:hover {
+            background: linear-gradient(135deg, #45a049, #4CAF50);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #666, #555);
+        }
+
+        .btn-secondary:hover {
+            background: linear-gradient(135deg, #555, #666);
+            box-shadow: 0 4px 12px rgba(102, 102, 102, 0.3);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #f44336, #d32f2f);
+        }
+
+        .btn-danger:hover {
+            background: linear-gradient(135deg, #d32f2f, #f44336);
+            box-shadow: 0 4px 12px rgba(244, 67, 54, 0.3);
+        }
+
+        .result {
+            background: #1a1a1a;
+            border: 2px solid #555;
+            border-radius: 6px;
+            padding: 15px;
+            margin-top: 15px;
+            word-break: break-all;
+            font-family: 'Courier New', monospace;
+            color: #4CAF50;
+        }
+
+        .error {
+            background: #2d1b1b;
+            border-color: #f44336;
+            color: #ff6b6b;
+        }
+
+        .key-display {
+            background: #1a1a1a;
+            border: 2px solid #4CAF50;
+            border-radius: 6px;
+            padding: 15px;
+            margin-top: 15px;
+            word-break: break-all;
+            font-family: 'Courier New', monospace;
+            color: #4CAF50;
+            position: relative;
+        }
+
+        .copy-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 5px 10px;
+            font-size: 12px;
+            background: #4CAF50;
+            border: none;
+            border-radius: 4px;
+            color: white;
+            cursor: pointer;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .content {
+                padding: 20px;
+            }
+        }
+
+        .status {
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 10px;
+            font-weight: 500;
+        }
+
+        .status.success {
+            background: #1b2d1b;
+            color: #4CAF50;
+            border: 1px solid #4CAF50;
+        }
+
+        .status.error {
+            background: #2d1b1b;
+            color: #f44336;
+            border: 1px solid #f44336;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔐 AES加解密工具</h1>
+            <p>安全的AES-256-GCM加密解密工具</p>
+        </div>
+
+        <div class="content">
+            <!-- 密钥生成部分 -->
+            <div class="section">
+                <h2>🔑 密钥管理</h2>
+                <div class="form-group">
+                    <label for="keyLength">密钥长度:</label>
+                    <select id="keyLength">
+                        <option value="128">AES-128 (16字节)</option>
+                        <option value="192">AES-192 (24字节)</option>
+                        <option value="256" selected>AES-256 (32字节)</option>
+                    </select>
+                </div>
+                <button onclick="generateKey()">生成新密钥</button>
+                <button class="btn-secondary" onclick="importKey()">导入密钥</button>
+                <button class="btn-secondary" onclick="clearKey()">清除密钥</button>
+
+                <div id="keyDisplay" style="display: none;">
+                    <label>当前密钥 (Base64):</label>
+                    <div class="key-display">
+                        <button class="copy-btn" onclick="copyKey()">复制</button>
+                        <div id="keyValue"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid">
+                <!-- 加密部分 -->
+                <div class="section">
+                    <h2>🔒 加密</h2>
+                    <div class="form-group">
+                        <label for="plaintext">明文:</label>
+                        <textarea id="plaintext" placeholder="请输入要加密的文本..."></textarea>
+                    </div>
+                    <button onclick="encryptText()">加密</button>
+                    <button class="btn-secondary" onclick="clearEncrypt()">清除</button>
+
+                    <div id="encryptResult" style="display: none;">
+                        <label>加密结果 (Base64):</label>
+                        <div class="result" id="ciphertext"></div>
+                        <button class="copy-btn" onclick="copyCiphertext()"
+                            style="position: relative; margin-top: 10px;">复制密文</button>
+                    </div>
+                </div>
+
+                <!-- 解密部分 -->
+                <div class="section">
+                    <h2>🔓 解密</h2>
+                    <div class="form-group">
+                        <label for="ciphertextInput">密文 (Base64):</label>
+                        <textarea id="ciphertextInput" placeholder="请输入要解密的密文..."></textarea>
+                    </div>
+                    <button onclick="decryptText()">解密</button>
+                    <button class="btn-secondary" onclick="clearDecrypt()">清除</button>
+
+                    <div id="decryptResult" style="display: none;">
+                        <label>解密结果:</label>
+                        <div class="result" id="decryptedText"></div>
+                        <button class="copy-btn" onclick="copyDecryptedText()"
+                            style="position: relative; margin-top: 10px;">复制明文</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 状态显示 -->
+            <div id="status"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentKey = null;
+
+        // 生成随机密钥
+        async function generateKey() {
+            try {
+                const keyLength = parseInt(document.getElementById('keyLength').value);
+                const key = await window.crypto.subtle.generateKey(
+                    {
+                        name: "AES-GCM",
+                        length: keyLength
+                    },
+                    true,
+                    ["encrypt", "decrypt"]
+                );
+
+                currentKey = key;
+                await displayKey();
+                showStatus('密钥生成成功！', 'success');
+            } catch (error) {
+                showStatus('密钥生成失败: ' + error.message, 'error');
+            }
+        }
+
+        // 显示密钥
+        async function displayKey() {
+            if (!currentKey) return;
+
+            try {
+                const exported = await window.crypto.subtle.exportKey("raw", currentKey);
+                const keyArray = new Uint8Array(exported);
+                const keyBase64 = btoa(String.fromCharCode.apply(null, keyArray));
+
+                document.getElementById('keyValue').textContent = keyBase64;
+                document.getElementById('keyDisplay').style.display = 'block';
+            } catch (error) {
+                showStatus('密钥显示失败: ' + error.message, 'error');
+            }
+        }
+
+        // 导入密钥
+        async function importKey() {
+            const keyBase64 = prompt('请输入Base64格式的密钥:');
+            if (!keyBase64) return;
+
+            try {
+                const keyBuffer = Uint8Array.from(atob(keyBase64), c => c.charCodeAt(0));
+                const key = await window.crypto.subtle.importKey(
+                    "raw",
+                    keyBuffer,
+                    "AES-GCM",
+                    true,
+                    ["encrypt", "decrypt"]
+                );
+
+                currentKey = key;
+                await displayKey();
+                showStatus('密钥导入成功！', 'success');
+            } catch (error) {
+                showStatus('密钥导入失败: ' + error.message, 'error');
+            }
+        }
+
+        // 清除密钥
+        function clearKey() {
+            currentKey = null;
+            document.getElementById('keyDisplay').style.display = 'none';
+            showStatus('密钥已清除', 'success');
+        }
+
+        // 加密文本
+        async function encryptText() {
+            if (!currentKey) {
+                showStatus('请先生成或导入密钥！', 'error');
+                return;
+            }
+
+            const plaintext = document.getElementById('plaintext').value;
+            if (!plaintext) {
+                showStatus('请输入要加密的文本！', 'error');
+                return;
+            }
+
+            try {
+                const iv = window.crypto.getRandomValues(new Uint8Array(12)); // 96-bit IV for GCM
+                const encoder = new TextEncoder();
+                const data = encoder.encode(plaintext);
+
+                const encrypted = await window.crypto.subtle.encrypt(
+                    {
+                        name: "AES-GCM",
+                        iv: iv
+                    },
+                    currentKey,
+                    data
+                );
+
+                // 将IV和加密数据合并
+                const combined = new Uint8Array(iv.length + encrypted.byteLength);
+                combined.set(iv);
+                combined.set(new Uint8Array(encrypted), iv.length);
+
+                const ciphertext = btoa(String.fromCharCode.apply(null, combined));
+                document.getElementById('ciphertext').textContent = ciphertext;
+                document.getElementById('encryptResult').style.display = 'block';
+                showStatus('加密成功！', 'success');
+            } catch (error) {
+                showStatus('加密失败: ' + error.message, 'error');
+            }
+        }
+
+        // 解密文本
+        async function decryptText() {
+            if (!currentKey) {
+                showStatus('请先生成或导入密钥！', 'error');
+                return;
+            }
+
+            const ciphertextInput = document.getElementById('ciphertextInput').value;
+            if (!ciphertextInput) {
+                showStatus('请输入要解密的密文！', 'error');
+                return;
+            }
+
+            try {
+                const combined = Uint8Array.from(atob(ciphertextInput), c => c.charCodeAt(0));
+                const iv = combined.slice(0, 12);
+                const ciphertext = combined.slice(12);
+
+                const decrypted = await window.crypto.subtle.decrypt(
+                    {
+                        name: "AES-GCM",
+                        iv: iv
+                    },
+                    currentKey,
+                    ciphertext
+                );
+
+                const decoder = new TextDecoder();
+                const plaintext = decoder.decode(decrypted);
+
+                document.getElementById('decryptedText').textContent = plaintext;
+                document.getElementById('decryptResult').style.display = 'block';
+                showStatus('解密成功！', 'success');
+            } catch (error) {
+                showStatus('解密失败: ' + error.message, 'error');
+            }
+        }
+
+        // 复制功能
+        function copyKey() {
+            const keyValue = document.getElementById('keyValue').textContent;
+            navigator.clipboard.writeText(keyValue).then(() => {
+                showStatus('密钥已复制到剪贴板！', 'success');
+            });
+        }
+
+        function copyCiphertext() {
+            const ciphertext = document.getElementById('ciphertext').textContent;
+            navigator.clipboard.writeText(ciphertext).then(() => {
+                showStatus('密文已复制到剪贴板！', 'success');
+            });
+        }
+
+        function copyDecryptedText() {
+            const decryptedText = document.getElementById('decryptedText').textContent;
+            navigator.clipboard.writeText(decryptedText).then(() => {
+                showStatus('明文已复制到剪贴板！', 'success');
+            });
+        }
+
+        // 清除功能
+        function clearEncrypt() {
+            document.getElementById('plaintext').value = '';
+            document.getElementById('encryptResult').style.display = 'none';
+        }
+
+        function clearDecrypt() {
+            document.getElementById('ciphertextInput').value = '';
+            document.getElementById('decryptResult').style.display = 'none';
+        }
+
+        // 显示状态信息
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.className = 'status ' + type;
+            statusDiv.style.display = 'block';
+
+            setTimeout(() => {
+                statusDiv.style.display = 'none';
+            }, 3000);
+        }
+
+        // 页面加载时自动生成一个密钥
+        window.addEventListener('load', () => {
+            generateKey();
+        });
+    </script>
+</body>
+
+</html>

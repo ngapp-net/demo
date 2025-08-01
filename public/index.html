@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<link rel="shortcut icon" href="./images/avatar.png" type="image/x-icon">
+	<title>项目展示 - Project Showcase</title>
+	<style>
+		* {
+			margin: 0;
+			padding: 0;
+			box-sizing: border-box;
+		}
+
+		body {
+			font-family: 'Arial', sans-serif;
+			background: #000;
+			color: #fff;
+			overflow-x: hidden;
+			min-height: 100vh;
+		}
+
+		/* 背景动画 */
+		.background {
+			position: fixed;
+			top: 0;
+			left: 0;
+			width: 100%;
+			height: 100%;
+			z-index: -1;
+			background: linear-gradient(135deg, rgba(147, 51, 234, 0.1) 0%, rgba(59, 130, 246, 0.1) 50%, rgba(20, 184, 166, 0.1) 100%);
+		}
+
+		.bg-orb {
+			position: absolute;
+			border-radius: 50%;
+			filter: blur(60px);
+			animation: pulse 4s ease-in-out infinite;
+		}
+
+		.bg-orb:nth-child(1) {
+			top: 25%;
+			left: 25%;
+			width: 300px;
+			height: 300px;
+			background: rgba(147, 51, 234, 0.1);
+			animation-delay: 0s;
+		}
+
+		.bg-orb:nth-child(2) {
+			bottom: 25%;
+			right: 25%;
+			width: 400px;
+			height: 400px;
+			background: rgba(59, 130, 246, 0.1);
+			animation-delay: 1s;
+		}
+
+		.bg-orb:nth-child(3) {
+			top: 50%;
+			left: 50%;
+			transform: translate(-50%, -50%);
+			width: 350px;
+			height: 350px;
+			background: rgba(20, 184, 166, 0.1);
+			animation-delay: 2s;
+		}
+
+		@keyframes pulse {
+
+			0%,
+			100% {
+				transform: scale(1);
+				opacity: 0.5;
+			}
+
+			50% {
+				transform: scale(1.2);
+				opacity: 0.8;
+			}
+		}
+
+		/* 主要内容 */
+		.container {
+			max-width: 1200px;
+			margin: 0 auto;
+			padding: 0 20px;
+			position: relative;
+			z-index: 1;
+		}
+
+		/* 头部 */
+		header {
+			text-align: center;
+			padding: 80px 0;
+		}
+
+		.main-title {
+			font-size: 4rem;
+			font-weight: bold;
+			background: linear-gradient(135deg, #fff 0%, #e879f9 50%, #a855f7 100%);
+			-webkit-background-clip: text;
+			-webkit-text-fill-color: transparent;
+			background-clip: text;
+			margin-bottom: 20px;
+			animation: fadeInUp 1s ease-out;
+		}
+
+		.title-line {
+			height: 4px;
+			background: linear-gradient(90deg, #a855f7, #ec4899, #3b82f6);
+			border-radius: 2px;
+			margin: 0 auto 40px;
+			width: 200px;
+			animation: pulse 2s ease-in-out infinite;
+		}
+
+		.subtitle {
+			font-size: 1.5rem;
+			color: #d1d5db;
+			max-width: 600px;
+			margin: 0 auto;
+			line-height: 1.6;
+			animation: fadeInUp 1s ease-out 0.3s both;
+		}
+
+		/* 项目网格 */
+		.projects-grid {
+			display: grid;
+			grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+			gap: 30px;
+			padding-bottom: 80px;
+		}
+
+		.project-card {
+			position: relative;
+			background: rgba(17, 24, 39, 0.8);
+			backdrop-filter: blur(10px);
+			border: 1px solid #374151;
+			border-radius: 20px;
+			padding: 30px;
+			transition: all 0.3s ease;
+			cursor: pointer;
+			animation: fadeInUp 0.8s ease-out;
+		}
+
+		.project-card::before {
+			content: '';
+			position: absolute;
+			top: -2px;
+			left: -2px;
+			right: -2px;
+			bottom: -2px;
+			background: linear-gradient(135deg, transparent, transparent);
+			border-radius: 20px;
+			z-index: -1;
+			opacity: 0;
+			transition: opacity 0.3s ease;
+		}
+
+		.project-card:hover::before {
+			opacity: 1;
+		}
+
+		.project-card:hover {
+			transform: translateY(-10px);
+			background: rgba(31, 41, 55, 0.9);
+			border-color: #4b5563;
+			box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+		}
+
+		/* 项目图标和标题 */
+		.project-header {
+			display: flex;
+			align-items: center;
+			margin-bottom: 20px;
+		}
+
+		.project-icon {
+			width: 60px;
+			height: 60px;
+			border-radius: 12px;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			margin-right: 15px;
+			font-size: 24px;
+			transition: transform 0.3s ease;
+		}
+
+		.project-icon img {
+			width: 90%;
+			height: 90%;
+			border-radius: 12px;
+		}
+
+		.project-card:hover .project-icon {
+			transform: scale(1.1);
+		}
+
+		.project-title {
+			font-size: 1.5rem;
+			font-weight: bold;
+			color: #fff;
+			transition: all 0.3s ease;
+		}
+
+		.project-card:hover .project-title {
+			background: linear-gradient(135deg, #fff, #d1d5db);
+			-webkit-background-clip: text;
+			-webkit-text-fill-color: transparent;
+			background-clip: text;
+		}
+
+		/* 项目描述 */
+		.project-description {
+			color: #d1d5db;
+			font-size: 1.1rem;
+			line-height: 1.6;
+			margin-bottom: 20px;
+			transition: color 0.3s ease;
+		}
+
+		.project-card:hover .project-description {
+			color: #e5e7eb;
+		}
+
+		/* 标签 */
+		.project-tags {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 8px;
+			margin-bottom: 25px;
+		}
+
+		.tag {
+			padding: 6px 12px;
+			background: #374151;
+			color: #d1d5db;
+			border-radius: 20px;
+			font-size: 0.9rem;
+			border: 1px solid #4b5563;
+			transition: all 0.3s ease;
+		}
+
+		.project-card:hover .tag {
+			background: #4b5563;
+			color: #fff;
+		}
+
+		/* 按钮 */
+		.project-buttons {
+			display: flex;
+			gap: 15px;
+		}
+
+		.btn {
+			padding: 12px 24px;
+			border-radius: 12px;
+			text-decoration: none;
+			font-weight: bold;
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			transition: all 0.3s ease;
+			font-size: 0.95rem;
+		}
+
+		.btn-primary {
+			background: linear-gradient(135deg, #a855f7, #ec4899);
+			color: #fff;
+			border: none;
+		}
+
+		.btn-primary:hover {
+			transform: scale(1.05);
+			box-shadow: 0 10px 20px rgba(168, 85, 247, 0.3);
+		}
+
+		.btn-secondary {
+			background: #374151;
+			color: #fff;
+			border: 1px solid #4b5563;
+		}
+
+		.btn-secondary:hover {
+			background: #4b5563;
+			border-color: #6b7280;
+			transform: scale(1.05);
+		}
+
+		/* 底部 */
+		footer {
+			text-align: center;
+			padding: 40px 0;
+			border-top: 1px solid #374151;
+			color: #9ca3af;
+		}
+
+		/* 动画 */
+		@keyframes fadeInUp {
+			from {
+				opacity: 0;
+				transform: translateY(30px);
+			}
+
+			to {
+				opacity: 1;
+				transform: translateY(0);
+			}
+		}
+
+
+		.project-card:hover .shimmer {
+			left: 100%;
+		}
+
+		/* 响应式设计 */
+		@media (max-width: 768px) {
+			.main-title {
+				font-size: 2.5rem;
+			}
+
+			.subtitle {
+				font-size: 1.2rem;
+			}
+
+			.projects-grid {
+				grid-template-columns: 1fr;
+				gap: 20px;
+			}
+
+			.project-buttons {
+				flex-direction: column;
+			}
+		}
+
+		/* 图标样式 */
+		.icon-purple {
+			background: linear-gradient(135deg, #a855f7, #ec4899);
+		}
+
+		.icon-blue {
+			background: linear-gradient(135deg, #3b82f6, #06b6d4);
+		}
+
+		.icon-green {
+			background: linear-gradient(135deg, #10b981, #059669);
+		}
+
+		.icon-orange {
+			background: linear-gradient(135deg, #f97316, #ef4444);
+		}
+
+		.icon-indigo {
+			background: linear-gradient(135deg, #6366f1, #a855f7);
+		}
+
+		.icon-teal {
+			background: linear-gradient(135deg, #14b8a6, #3b82f6);
+		}
+
+		.icon-yellow {
+			background: linear-gradient(135deg, #f59e0b, #f97316);
+		}
+
+		.icon-pink {
+			background: linear-gradient(135deg, #f472b6, #ec4899);
+		}
+
+		.icon-cyan {
+			background: linear-gradient(135deg, #06b6d4, #14b8a6);
+		}
+
+		.icon-red {
+			background: linear-gradient(135deg, #ef4444, #f59e0b);
+		}
+
+		.icon-gray {
+			background: linear-gradient(135deg, #6b7280, #9ca3af);
+		}
+
+		.icon-lime {
+			background: linear-gradient(135deg, #84cc16, #10b981);
+		}
+
+		.icon-violet {
+			background: linear-gradient(135deg, #a855f7, #6b7280);
+		}
+
+		.icon-white {
+			background: linear-gradient(135deg, #fafafa, #fafafa);
+		}
+	</style>
+</head>
+
+<body>
+	<!-- 背景动画 -->
+	<div class="background">
+		<div class="bg-orb"></div>
+		<div class="bg-orb"></div>
+		<div class="bg-orb"></div>
+	</div>
+
+	<div class="container">
+		<!-- 头部 -->
+		<header>
+			<h1 class="main-title">项目展示</h1>
+			<div class="title-line"></div>
+			<p class="subtitle">探索我的技术世界，每个项目都是创新与激情的结晶</p>
+		</header>
+
+		<!-- 项目网格 -->
+		<main class="projects-grid">
+			<div class="project-card">
+				<div class="shimmer"></div>
+				<div class="project-header">
+					<div class="project-icon icon-blue"><img src="./images/avatar.png" alt="翟帅干的头像"></div>
+					<h3 class="project-title">我的博客</h3>
+				</div>
+				<p class="project-description">一个基于ThinkPHP3.2开发的的博客, 数据库使用的是Sqlite。</p>
+				<div class="project-tags">
+					<span class="tag">博客</span>
+					<span class="tag">PHP</span>
+					<span class="tag">ThinkPHP</span>
+					<span class="tag">Sqlite</span>
+				</div>
+				<div class="project-buttons">
+					<!-- <a href="javascript:void(0);" class="btn btn-primary">
+                        📁 查看代码
+                    </a> -->
+					<a href="https://ngapp.net" class="btn btn-secondary" target="_blank">
+						🔗 在线预览
+					</a>
+				</div>
+			</div>
+
+			<div class="project-card">
+				<div class="shimmer"></div>
+				<div class="project-header">
+					<div class="project-icon icon-white"><img src="./images/icon/electron2.ico" alt="Electron打包工具">
+					</div>
+					<h3 class="project-title">Electron打包工具</h3>
+				</div>
+				<p class="project-description">因为众所周知的原因, Electron的打包经常失败, 于是就做了这个工具, 这个工具可以实现离线打包Electron项目。</p>
+				<div class="project-tags">
+					<span class="tag">Electron</span>
+					<span class="tag">JavaScript</span>
+					<span class="tag">桌面开发</span>
+					<span class="tag">Windows开发</span>
+				</div>
+				<div class="project-buttons">
+					<a href="https://github.com/zhaishuaigan/ElectronPackage" class="btn btn-primary" target="_blank">
+						📁 查看代码
+					</a>
+					<a href="https://electron.ngapp.net" class="btn btn-secondary" target="_blank">
+						🔗 官方网站
+					</a>
+				</div>
+			</div>
+			<div class="project-card">
+				<div class="shimmer"></div>
+				<div class="project-header">
+					<div class="project-icon icon-white"><img src="./images/icon/espjs.png" alt="espjs"></div>
+					<h3 class="project-title">EspJS</h3>
+				</div>
+				<p class="project-description">一个使用JavaScript开发单片机程序的助手, 固件采用Espruino, 实现了一键烧录固件和写入代码的功能。</p>
+				<div class="project-tags">
+					<span class="tag">Espruino</span>
+					<span class="tag">JavaScript</span>
+					<span class="tag">单片机</span>
+					<span class="tag">Esp6266</span>
+				</div>
+				<div class="project-buttons">
+					<a href="https://github.com/espjs/gui" class="btn btn-primary" target="_blank">
+						📁 查看代码
+					</a>
+					<a href="https://espjs.cn/" class="btn btn-secondary" target="_blank">
+						🔗 官方网站
+					</a>
+				</div>
+			</div>
+
+			<div class="project-card">
+				<div class="shimmer"></div>
+				<div class="project-header">
+					<div class="project-icon icon-blue">🌐</div>
+					<h3 class="project-title">开放字符串数据储存服务</h3>
+				</div>
+				<p class="project-description">提供一套HTTP 的 Api, 用来保存用户的字符串数据, 无需权限认证, 直接根据参数获取和设置内容。</p>
+				<div class="project-tags">
+					<span class="tag">数据服务</span>
+					<span class="tag">Web</span>
+					<span class="tag">Api</span>
+				</div>
+				<div class="project-buttons">
+					<!-- <a href="https://github.com/example/auth-service" class="btn btn-primary" target="_blank">
+                        📁 查看代码
+                    </a> -->
+					<a href="http://s.espjs.cn/" class="btn btn-secondary" target="_blank">
+						🔗 在线预览
+					</a>
+				</div>
+			</div>
+
+			<div class="project-card">
+				<div class="shimmer"></div>
+				<div class="project-header">
+					<div class="project-icon icon-white"><img src="./images/icon/kancloud.ico" alt="看云图标" /></div>
+					<h3 class="project-title">看云</h3>
+				</div>
+				<p class="project-description">
+					看云是一个现代化文档写作、托管及数字出版平台，基于MarkDown语法和Git版本库管理，让你专注于知识创作，可以用于企业知识库、产品手册、项目文档和个人数字出版。</p>
+				<div class="project-tags">
+					<span class="tag">ThinkPHP</span>
+					<span class="tag">MySQL</span>
+					<span class="tag">Electron</span>
+				</div>
+				<div class="project-buttons">
+					<!-- <a href="https://github.com/example/data-viz" class="btn btn-primary" target="_blank">
+                        📁 查看代码
+                    </a> -->
+					<a href="https://www.kancloud.cn" class="btn btn-secondary" target="_blank">
+						🔗 在线预览
+					</a>
+				</div>
+			</div>
+
+			<div class="project-card">
+				<div class="shimmer"></div>
+				<div class="project-header">
+					<div class="project-icon icon-blue">🌐</div>
+					<h3 class="project-title">think-angular模板引擎</h3>
+				</div>
+				<p class="project-description">这是一个用于ThinkPHP的模板引擎, 写法类似于angular或vue, 可以方便是实现逻辑和展现分离。</p>
+				<div class="project-tags">
+					<span class="tag">PHP</span>
+					<span class="tag">模板引擎</span>
+					<span class="tag">插件扩展</span>
+				</div>
+				<div class="project-buttons">
+					<a href="https://github.com/top-think/think-angular" class="btn btn-primary" target="_blank">
+						📁 查看源码
+					</a>
+					<a href="https://www.kancloud.cn/shuai/php-angular" class="btn btn-secondary" target="_blank">
+						🔗 查看文档
+					</a>
+				</div>
+			</div>
+
+
+			<div class="project-card">
+				<div class="shimmer"></div>
+				<div class="project-header">
+					<div class="project-icon icon-white"><img src="./images/icon/anywood.ico" alt="看云图标" /></div>
+					<h3 class="project-title">批木网</h3>
+				</div>
+				<p class="project-description">批木网是全球木材木业信息平台以及热门的木材资讯和木材供求服务平台，是权威的中国木材网，中国木业网，木材价格网，木材木业采购信息网！</p>
+				<div class="project-tags">
+					<span class="tag">ThinkPHP</span>
+					<span class="tag">HTML</span>
+					<span class="tag">JS</span>
+					<span class="tag">APP</span>
+				</div>
+				<div class="project-buttons">
+					<!-- <a href="https://github.com/example/design-system" class="btn btn-primary" target="_blank">
+                        📁 查看代码
+                    </a> -->
+					<a href="https://anywood.com/" class="btn btn-secondary" target="_blank">
+						🔗 在线预览
+					</a>
+				</div>
+			</div>
+
+			<div class="project-card">
+				<div class="shimmer"></div>
+				<div class="project-header">
+					<div class="project-icon icon-white"><img src="./images/icon/ra2-map-edit.ico" alt="红警地图单位属性编辑器" />
+					</div>
+					<h3 class="project-title">红警地图单位属性编辑器</h3>
+				</div>
+				<p class="project-description">因为fa2地图编辑器修改单位属性不方便, 于是就写了这个工具, 可以方便的调整单位属性, 被修改的单位也会被标记出来, 方便作图.</p>
+				<div class="project-tags">
+					<span class="tag">HTML</span>
+					<span class="tag">红警</span>
+					<span class="tag">ini</span>
+					<span class="tag">map</span>
+				</div>
+				<div class="project-buttons">
+					<a href="https://github.com/zhaishuaigan/ra2-attr-edit" class="btn btn-primary" target="_blank">
+						📁 查看代码
+					</a>
+					<a href="https://map.ngapp.net/" class="btn btn-secondary" target="_blank">
+						🔗 在线预览
+					</a>
+				</div>
+			</div>
+
+			<div class="project-card">
+				<div class="shimmer"></div>
+				<div class="project-header">
+					<div class="project-icon icon-white"><img src="./images/icon/aes.png" alt="aes" /></div>
+					<h3 class="project-title">AES加密解密工具</h3>
+				</div>
+				<p class="project-description">一个简单的aes加解密工具</p>
+				<div class="project-tags">
+					<span class="tag">加密</span>
+					<span class="tag">解密</span>
+					<span class="tag">AES</span>
+					<span class="tag">HTML</span>
+					<span class="tag">JavaScript</span>
+				</div>
+				<div class="project-buttons">
+					<!-- <a href="#" class="btn btn-primary" target="_blank">
+                        📁 查看代码
+                    </a> -->
+					<a href="./aes.html" class="btn btn-secondary" target="_blank">
+						🔗 在线预览
+					</a>
+				</div>
+			</div>
+
+
+		</main>
+
+		<!-- 底部 -->
+		<footer>
+			<p>🌐 更多项目持续更新中...</p>
+		</footer>
+	</div>
+
+	<script>
+		// 页面加载动画
+		document.addEventListener('DOMContentLoaded', function () {
+			const cards = document.querySelectorAll('.project-card');
+
+			cards.forEach((card, index) => {
+				card.style.animationDelay = `${index * 0.1}s`;
+			});
+
+			// 添加悬停效果
+			cards.forEach(card => {
+				card.addEventListener('mouseenter', function () {
+					this.style.transform = 'translateY(-10px) scale(1.02)';
+				});
+
+				card.addEventListener('mouseleave', function () {
+					this.style.transform = 'translateY(0) scale(1)';
+				});
+			});
+
+			// 平滑滚动效果
+			const observerOptions = {
+				threshold: 0.1,
+				rootMargin: '0px 0px -50px 0px'
+			};
+
+			const observer = new IntersectionObserver((entries) => {
+				entries.forEach(entry => {
+					if (entry.isIntersecting) {
+						entry.target.style.opacity = '1';
+						// entry.target.style.transform = 'translateY(0)';
+					}
+				});
+			}, observerOptions);
+
+			cards.forEach(card => {
+				card.style.opacity = '0';
+				// card.style.transform = 'translateY(30px)';
+				card.style.transition = 'opacity 0.1s ease, transform 0.1s ease';
+				observer.observe(card);
+			});
+		});
+
+		// 动态背景效果
+		function createFloatingParticles() {
+			const container = document.querySelector('.background');
+
+			for (let i = 0; i < 20; i++) {
+				const particle = document.createElement('div');
+				particle.style.position = 'absolute';
+				particle.style.width = Math.random() * 4 + 2 + 'px';
+				particle.style.height = particle.style.width;
+				particle.style.background = `rgba(${Math.random() * 255}, ${Math.random() * 255}, 255, 0.1)`;
+				particle.style.borderRadius = '50%';
+				particle.style.left = Math.random() * 100 + '%';
+				particle.style.top = Math.random() * 100 + '%';
+				particle.style.animation = `float ${Math.random() * 10 + 10}s linear infinite`;
+
+				container.appendChild(particle);
+			}
+		}
+
+		// 初始化粒子效果
+		createFloatingParticles();
+	</script>
+</body>
+
+</html>
