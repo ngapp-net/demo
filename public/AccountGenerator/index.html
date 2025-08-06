@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>账号生成器</title>
+    <link rel="shortcut icon" href="icon.png" type="image/x-icon">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0c0c0c 0%, #1a1a1a 50%, #0f0f0f 100%);
+            color: #ffffff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            position: relative;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            position: relative;
+        }
+
+        .title {
+            font-size: 3rem;
+            font-weight: bold;
+            color: #4D1CFF;
+            text-shadow: 0 0 30px rgba(0, 255, 136, 0.3);
+        }
+
+        @keyframes gradientShift {
+
+            0%,
+            100% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: #888;
+            margin-top: 10px;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        .panel {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .panel:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(0, 255, 136, 0.2);
+        }
+
+        .panel-title {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: #00ff88;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .config-group {
+            margin-bottom: 20px;
+        }
+
+        .config-label {
+            display: block;
+            margin-bottom: 8px;
+            color: #ccc;
+            font-weight: 500;
+        }
+
+        .config-input {
+            width: 100%;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            color: #fff;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .config-input:focus {
+            outline: none;
+            border-color: #00ff88;
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.3);
+        }
+
+        .config-input option {
+            background: #141515;
+        }
+
+        .checkbox-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 10px;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #00ff88;
+        }
+
+        .generate-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(45deg, #00ff88, #00ccff);
+            border: none;
+            border-radius: 15px;
+            color: #000;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .generate-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 30px rgba(0, 255, 136, 0.4);
+        }
+
+        .generate-btn:active {
+            transform: scale(0.98);
+        }
+
+        .results {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .results-title {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: #00ccff;
+            text-align: center;
+        }
+
+        .account-item {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .account-item:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: #00ff88;
+        }
+
+        .account-field {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .field-label {
+            color: #888;
+            font-weight: 500;
+        }
+
+        .field-value {
+            font-family: 'Courier New', monospace;
+            color: #00ff88;
+            font-weight: bold;
+            cursor: pointer;
+            padding: 5px 10px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .field-value:hover {
+            background: rgba(0, 255, 136, 0.1);
+        }
+
+        .copy-btn {
+            background: rgba(0, 204, 255, 0.2);
+            border: 1px solid #00ccff;
+            color: #00ccff;
+            padding: 5px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .copy-btn:hover {
+            background: #00ccff;
+            color: #000;
+        }
+
+        .floating-particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: #00ff88;
+            border-radius: 50%;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0px) rotate(0deg);
+                opacity: 0;
+            }
+
+            50% {
+                transform: translateY(-100px) rotate(180deg);
+                opacity: 1;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .right-column {
+                gap: 20px;
+            }
+
+            .title {
+                font-size: 2rem;
+            }
+
+            .panel {
+                padding: 20px;
+            }
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: linear-gradient(45deg, #00ff88, #00ccff);
+            color: #000;
+            padding: 15px 20px;
+            border-radius: 10px;
+            font-weight: bold;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        .right-column {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="floating-particles" id="particles"></div>
+
+    <div class="container">
+        <div class="header">
+            <h1 class="title">🚀 账号生成器</h1>
+            <p class="subtitle">一键生成安全可靠的用户名和密码</p>
+        </div>
+
+        <div class="main-content">
+            <div class="panel">
+                <h2 class="panel-title">⚙️ 生成配置</h2>
+
+                <div class="config-group">
+                    <label class="config-label">生成数量</label>
+                    <input type="number" class="config-input" id="accountCount" value="3" min="1" max="20">
+                </div>
+
+                <div class="config-group">
+                    <label class="config-label">用户名长度</label>
+                    <input type="range" class="config-input" id="usernameLength" min="4" max="20" value="8">
+                    <span id="usernameLengthValue">8</span>
+                </div>
+
+                <div class="config-group">
+                    <label class="config-label">密码长度</label>
+                    <input type="range" class="config-input" id="passwordLength" min="6" max="32" value="12">
+                    <span id="passwordLengthValue">12</span>
+                </div>
+
+                <div class="config-group">
+                    <label class="config-label">密码复杂度</label>
+                    <div class="checkbox-group">
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="lowercase" checked>
+                            <label for="lowercase">小写字母</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="uppercase" checked>
+                            <label for="uppercase">大写字母</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="numbers" checked>
+                            <label for="numbers">数字</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="symbols" checked>
+                            <label for="symbols">特殊字符</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="config-group">
+                    <label class="config-label">用户名风格</label>
+                    <select class="config-input" id="usernameStyle">
+                        <option value="random">随机字符</option>
+                        <option value="readable">可读性强</option>
+                        <option value="gaming">游戏风格</option>
+                        <option value="professional">专业风格</option>
+                    </select>
+                </div>
+
+                <button class="generate-btn" onclick="generateAccounts()">
+                    🎯 生成账号
+                </button>
+            </div>
+
+            <div class="right-column">
+                <div class="panel">
+                    <h2 class="panel-title">📊 实时预览</h2>
+                    <div id="preview">
+                        <div class="account-item">
+                            <div class="account-field">
+                                <span class="field-label">示例用户名:</span>
+                                <span class="field-value" id="previewUsername">CyberUser88</span>
+                            </div>
+                            <div class="account-field">
+                                <span class="field-label">示例密码:</span>
+                                <span class="field-value" id="previewPassword">Kx9#mP2$vL4!</span>
+                            </div>
+                        </div>
+                        <p style="color: #888; text-align: center; margin-top: 15px;">
+                            调整配置查看实时预览效果
+                        </p>
+                    </div>
+                </div>
+
+                <div class="results">
+                    <h2 class="results-title">🎉 生成结果</h2>
+                    <div id="accountsList">
+                        <p style="text-align: center; color: #888;">点击"生成账号"按钮开始生成...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="toast" id="toast">复制成功！</div>
+
+        <script>
+
+            // 更新滑块值显示
+            document.getElementById('usernameLength').addEventListener('input', function () {
+                document.getElementById('usernameLengthValue').textContent = this.value;
+                updatePreview();
+            });
+
+            document.getElementById('passwordLength').addEventListener('input', function () {
+                document.getElementById('passwordLengthValue').textContent = this.value;
+                updatePreview();
+            });
+
+            // 监听所有配置变化
+            document.querySelectorAll('.config-input, input[type="checkbox"]').forEach(element => {
+                element.addEventListener('change', updatePreview);
+            });
+
+            // 生成随机用户名
+            function generateUsername(length, style) {
+                const styles = {
+                    random: 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',
+                    readable: 'abcdefghijklmnopqrstuvwxyz0123456789',
+                    gaming: 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_',
+                    professional: 'abcdefghijklmnopqrstuvwxyz0123456789.'
+                };
+
+                const prefixes = {
+                    gaming: ['Cyber', 'Dark', 'Shadow', 'Fire', 'Ice', 'Storm', 'Ninja', 'Dragon'],
+                    professional: ['user', 'admin', 'dev', 'pro', 'tech', 'data', 'web', 'app']
+                };
+
+                let username = '';
+                const chars = styles[style] || styles.random;
+
+                if (style === 'gaming' && Math.random() > 0.5) {
+                    const prefix = prefixes.gaming[Math.floor(Math.random() * prefixes.gaming.length)];
+                    username = prefix + Math.floor(Math.random() * 1000);
+                    if (username.length > length) {
+                        username = username.substring(0, length);
+                    }
+                } else if (style === 'professional' && Math.random() > 0.5) {
+                    const prefix = prefixes.professional[Math.floor(Math.random() * prefixes.professional.length)];
+                    username = prefix + Math.floor(Math.random() * 1000);
+                    if (username.length > length) {
+                        username = username.substring(0, length);
+                    }
+                } else {
+                    for (let i = 0; i < length; i++) {
+                        username += chars.charAt(Math.floor(Math.random() * chars.length));
+                    }
+                }
+
+                return username;
+            }
+
+            // 生成随机密码
+            function generatePassword(length) {
+                let chars = '';
+                if (document.getElementById('lowercase').checked) chars += 'abcdefghijklmnopqrstuvwxyz';
+                if (document.getElementById('uppercase').checked) chars += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+                if (document.getElementById('numbers').checked) chars += '0123456789';
+                if (document.getElementById('symbols').checked) chars += '!@#$%^&*()_+-=[]{}|;:,.<>?';
+
+                if (chars === '') chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+
+                let password = '';
+                for (let i = 0; i < length; i++) {
+                    password += chars.charAt(Math.floor(Math.random() * chars.length));
+                }
+                return password;
+            }
+
+            // 更新预览
+            function updatePreview() {
+                const usernameLength = document.getElementById('usernameLength').value;
+                const passwordLength = document.getElementById('passwordLength').value;
+                const usernameStyle = document.getElementById('usernameStyle').value;
+
+                const previewUsername = generateUsername(parseInt(usernameLength), usernameStyle);
+                const previewPassword = generatePassword(parseInt(passwordLength));
+
+                document.getElementById('previewUsername').textContent = previewUsername;
+                document.getElementById('previewPassword').textContent = previewPassword;
+            }
+
+            // 生成账号
+            function generateAccounts() {
+                const count = parseInt(document.getElementById('accountCount').value);
+                const usernameLength = parseInt(document.getElementById('usernameLength').value);
+                const passwordLength = parseInt(document.getElementById('passwordLength').value);
+                const usernameStyle = document.getElementById('usernameStyle').value;
+
+                const accountsList = document.getElementById('accountsList');
+                accountsList.innerHTML = '';
+
+                for (let i = 0; i < count; i++) {
+                    const username = generateUsername(usernameLength, usernameStyle);
+                    const password = generatePassword(passwordLength);
+
+                    const accountItem = document.createElement('div');
+                    accountItem.className = 'account-item';
+                    accountItem.innerHTML = `
+                    <div class="account-field">
+                        <span class="field-label">用户名:</span>
+                        <span class="field-value" onclick="copyToClipboard('${username}')">${username}</span>
+                        <button class="copy-btn" onclick="copyToClipboard('${username}')">复制</button>
+                    </div>
+                    <div class="account-field">
+                        <span class="field-label">密码:</span>
+                        <span class="field-value" onclick="copyToClipboard('${password}')">${password}</span>
+                        <button class="copy-btn" onclick="copyToClipboard('${password}')">复制</button>
+                    </div>
+                `;
+                    accountsList.appendChild(accountItem);
+                }
+            }
+
+            // 复制到剪贴板
+            function copyToClipboard(text) {
+                navigator.clipboard.writeText(text).then(() => {
+                    showToast();
+                });
+            }
+
+            // 显示提示
+            function showToast() {
+                const toast = document.getElementById('toast');
+                toast.classList.add('show');
+                setTimeout(() => {
+                    toast.classList.remove('show');
+                }, 2000);
+            }
+
+            // 初始化
+            updatePreview();
+        </script>
+</body>
+
+</html>
