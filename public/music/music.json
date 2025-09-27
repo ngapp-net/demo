@@ -1,0 +1,30 @@
+[
+    {
+        "id": 1,
+        "title": "永恒绿洲-任务完成之后",
+        "artist": "原神",
+        "albumArt": "./icon.png",
+        "audioUrl": "./music/永恒绿洲-任务完成之后.mp3"
+    },
+    {
+        "id": 2,
+        "title": "渊下宫1",
+        "artist": "原神",
+        "albumArt": "./icon.png",
+        "audioUrl": "./music/渊下宫1.m4a"
+    },
+    {
+        "id": 3,
+        "title": "渊下宫2",
+        "artist": "原神",
+        "albumArt": "./icon.png",
+        "audioUrl": "./music/渊下宫2.m4a"
+    },
+    {
+        "id": 4,
+        "title": "甘露花海-钢琴版",
+        "artist": "原神",
+        "albumArt": "./icon.png",
+        "audioUrl": "./music/甘露花海-钢琴版.mp3"
+    }
+]

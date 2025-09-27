@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>农历公历转换器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* 背景动画粒子 */
+        .particles {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0px) rotate(0deg);
+                opacity: 0.3;
+            }
+
+            50% {
+                transform: translateY(-20px) rotate(180deg);
+                opacity: 0.8;
+            }
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            max-width: 800px;
+            width: 100%;
+            position: relative;
+            z-index: 2;
+            animation: slideUp 0.8s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(50px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .title {
+            text-align: center;
+            font-size: 2.5rem;
+            font-weight: bold;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 40px;
+            position: relative;
+        }
+
+        .title::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 3px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 2px;
+        }
+
+        .converter-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .calendar-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            padding: 25px;
+            color: white;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .calendar-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .calendar-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            transition: all 0.5s ease;
+        }
+
+        .calendar-card:hover::before {
+            top: -25%;
+            right: -25%;
+        }
+
+        .lunar-card {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .card-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-align: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        .date-inputs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .input-group {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .input-label {
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+            opacity: 0.9;
+        }
+
+        .date-input {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            text-align: center;
+            font-size: 1.1rem;
+            font-weight: bold;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .date-input::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .date-input:focus {
+            outline: none;
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.05);
+        }
+
+        .result-display {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-top: 15px;
+            backdrop-filter: blur(10px);
+            position: relative;
+            z-index: 1;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .info-section {
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            color: #333;
+        }
+
+        .info-title {
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #555;
+        }
+
+        .zodiac-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .zodiac-item {
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 10px;
+            padding: 15px;
+            transition: transform 0.3s ease;
+        }
+
+        .zodiac-item:hover {
+            transform: scale(1.05);
+        }
+
+        .zodiac-label {
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .zodiac-value {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #333;
+        }
+
+        /* Added styles for unified calendar layout */
+        .calendar-sections {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            align-items: start;
+        }
+
+        .calendar-section {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .section-title {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            text-align: center;
+            position: relative;
+            z-index: 1;
+            padding-bottom: 10px;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .unified-result {
+            grid-column: 1 / -1;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-top: 20px;
+            backdrop-filter: blur(10px);
+            position: relative;
+            z-index: 1;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        @media (max-width: 768px) {
+            .converter-grid {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+
+            /* Added responsive layout for unified card */
+            .calendar-sections {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+
+            .container {
+                padding: 20px;
+            }
+
+            .title {
+                font-size: 2rem;
+            }
+
+            .date-inputs {
+                flex-direction: column;
+            }
+        }
+
+        .error {
+            color: #ff6b6b;
+            background: rgba(255, 107, 107, 0.1);
+        }
+
+        .success {
+            animation: pulse 0.5s ease-in-out;
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.02);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="particles" id="particles"></div>
+
+    <div class="container">
+        <h1 class="title">农历公历转换器</h1>
+
+        <div class="converter-grid">
+            <!-- Unified calendar card containing both solar and lunar inputs -->
+            <div class="calendar-card">
+                <div class="card-title">📅 日历转换器</div>
+                <div class="calendar-sections">
+                    <!-- 公历输入 -->
+                    <div class="calendar-section">
+                        <div class="section-title">🗓️ 公历 (阳历)</div>
+                        <div class="date-inputs">
+                            <div class="input-group">
+                                <div class="input-label">年</div>
+                                <input type="number" class="date-input" id="solarYear" placeholder="2024" min="1900"
+                                    max="2100">
+                            </div>
+                            <div class="input-group">
+                                <div class="input-label">月</div>
+                                <input type="number" class="date-input" id="solarMonth" placeholder="1" min="1"
+                                    max="12">
+                            </div>
+                            <div class="input-group">
+                                <div class="input-label">日</div>
+                                <input type="number" class="date-input" id="solarDay" placeholder="1" min="1" max="31">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 农历输入 -->
+                    <div class="calendar-section">
+                        <div class="section-title">🏮 农历 (阴历)</div>
+                        <div class="date-inputs">
+                            <div class="input-group">
+                                <div class="input-label">年</div>
+                                <input type="number" class="date-input" id="lunarYear" placeholder="2024" min="1900"
+                                    max="2100">
+                            </div>
+                            <div class="input-group">
+                                <div class="input-label">月</div>
+                                <input type="number" class="date-input" id="lunarMonth" placeholder="1" min="1"
+                                    max="12">
+                            </div>
+                            <div class="input-group">
+                                <div class="input-label">日</div>
+                                <input type="number" class="date-input" id="lunarDay" placeholder="1" min="1" max="30">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Unified result display spanning both columns -->
+                    <div class="unified-result" id="conversionResult">请输入日期进行转换</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 详细信息 -->
+        <div class="info-section">
+            <div class="info-title">📅 详细信息</div>
+            <div class="zodiac-info">
+                <div class="zodiac-item">
+                    <div class="zodiac-label">生肖</div>
+                    <div class="zodiac-value" id="zodiacAnimal">-</div>
+                </div>
+                <div class="zodiac-item">
+                    <div class="zodiac-label">天干地支</div>
+                    <div class="zodiac-value" id="ganZhi">-</div>
+                </div>
+                <div class="zodiac-item">
+                    <div class="zodiac-label">星期</div>
+                    <div class="zodiac-value" id="weekDay">-</div>
+                </div>
+                <div class="zodiac-item">
+                    <div class="zodiac-label">节气</div>
+                    <div class="zodiac-value" id="solarTerm">-</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 农历数据表 (1900-2100年)
+        const lunarInfo = [
+            0x04bd8, 0x04ae0, 0x0a570, 0x054d5, 0x0d260, 0x0d950, 0x16554, 0x056a0, 0x09ad0, 0x055d2,
+            0x04ae0, 0x0a5b6, 0x0a4d0, 0x0d250, 0x1d255, 0x0b540, 0x0d6a0, 0x0ada2, 0x095b0, 0x14977,
+            0x04970, 0x0a4b0, 0x0b4b5, 0x06a50, 0x06d40, 0x1ab54, 0x02b60, 0x09570, 0x052f2, 0x04970,
+            0x06566, 0x0d4a0, 0x0ea50, 0x06e95, 0x05ad0, 0x02b60, 0x186e3, 0x092e0, 0x1c8d7, 0x0c950,
+            0x0d4a0, 0x1d8a6, 0x0b550, 0x056a0, 0x1a5b4, 0x025d0, 0x092d0, 0x0d2b2, 0x0a950, 0x0b557,
+            0x06ca0, 0x0b550, 0x15355, 0x04da0, 0x0a5d0, 0x14573, 0x052d0, 0x0a9a8, 0x0e950, 0x06aa0,
+            0x0aea6, 0x0ab50, 0x04b60, 0x0aae4, 0x0a570, 0x05260, 0x0f263, 0x0d950, 0x05b57, 0x056a0,
+            0x096d0, 0x04dd5, 0x04ad0, 0x0a4d0, 0x0d4d4, 0x0d250, 0x0d558, 0x0b540, 0x0b5a0, 0x195a6,
+            0x095b0, 0x049b0, 0x0a974, 0x0a4b0, 0x0b27a, 0x06a50, 0x06d40, 0x0af46, 0x0ab60, 0x09570,
+            0x04af5, 0x04970, 0x064b0, 0x074a3, 0x0ea50, 0x06b58, 0x055c0, 0x0ab60, 0x096d5, 0x092e0,
+            0x0c960, 0x0d954, 0x0d4a0, 0x0da50, 0x07552, 0x056a0, 0x0abb7, 0x025d0, 0x092d0, 0x0cab5,
+            0x0a950, 0x0b4a0, 0x0baa4, 0x0ad50, 0x055d9, 0x04ba0, 0x0a5b0, 0x15176, 0x052b0, 0x0a930,
+            0x07954, 0x06aa0, 0x0ad50, 0x05b52, 0x04b60, 0x0a6e6, 0x0a4e0, 0x0d260, 0x0ea65, 0x0d530,
+            0x05aa0, 0x076a3, 0x096d0, 0x04bd7, 0x04ad0, 0x0a4d0, 0x1d0b6, 0x0d250, 0x0d520, 0x0dd45,
+            0x0b5a0, 0x056d0, 0x055b2, 0x049b0, 0x0a577, 0x0a4b0, 0x0aa50, 0x1b255, 0x06d20, 0x0ada0,
+            0x14b63, 0x09370, 0x049f8, 0x04970, 0x064b0, 0x168a6, 0x0ea50, 0x06b20, 0x1a6c4, 0x0aae0,
+            0x0a2e0, 0x0d2e3, 0x0c960, 0x0d557, 0x0d4a0, 0x0da50, 0x05d55, 0x056a0, 0x0a6d0, 0x055d4,
+            0x052d0, 0x0a9b8, 0x0a950, 0x0b4a0, 0x0b6a6, 0x0ad50, 0x055a0, 0x0aba4, 0x0a5b0, 0x052b0,
+            0x0b273, 0x06930, 0x07337, 0x06aa0, 0x0ad50, 0x14b55, 0x04b60, 0x0a570, 0x054e4, 0x0d160,
+            0x0e968, 0x0d520, 0x0daa0, 0x16aa6, 0x056d0, 0x04ae0, 0x0a9d4, 0x0a2d0, 0x0d150, 0x0f252,
+            0x0d520
+        ];
+
+        // 天干地支
+        const Gan = ["甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"];
+        const Zhi = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
+        const Animals = ["鼠", "牛", "虎", "兔", "龙", "蛇", "马", "羊", "猴", "鸡", "狗", "猪"];
+        const WeekDays = ["日", "一", "二", "三", "四", "五", "六"];
+
+        // 农历月份名称
+        const lunarMonths = ["正", "二", "三", "四", "五", "六", "七", "八", "九", "十", "冬", "腊"];
+        const lunarDays = [
+            "初一", "初二", "初三", "初四", "初五", "初六", "初七", "初八", "初九", "初十",
+            "十一", "十二", "十三", "十四", "十五", "十六", "十七", "十八", "十九", "二十",
+            "廿一", "廿二", "廿三", "廿四", "廿五", "廿六", "廿七", "廿八", "廿九", "三十"
+        ];
+
+        // 24节气
+        const solarTerms = [
+            "小寒", "大寒", "立春", "雨水", "惊蛰", "春分", "清明", "谷雨",
+            "立夏", "小满", "芒种", "夏至", "小暑", "大暑", "立秋", "处暑",
+            "白露", "秋分", "寒露", "霜降", "立冬", "小雪", "大寒", "冬至"
+        ];
+
+        // 获取农历年份信息
+        function lunarYearInfo(year) {
+            return lunarInfo[year - 1900] & 0xfffff;
+        }
+
+        // 获取农历年份闰月
+        function leapMonth(year) {
+            return lunarInfo[year - 1900] & 0xf;
+        }
+
+        // 获取农历年份闰月天数
+        function leapDays(year) {
+            if (leapMonth(year)) {
+                return (lunarInfo[year - 1900] & 0x10000) ? 30 : 29;
+            }
+            return 0;
+        }
+
+        // 获取农历年份总天数
+        function lunarYearDays(year) {
+            let sum = 348;
+            for (let i = 0x8000; i > 0x8; i >>= 1) {
+                sum += (lunarYearInfo(year) & i) ? 1 : 0;
+            }
+            return sum + leapDays(year);
+        }
+
+        // 获取农历月份天数
+        function lunarMonthDays(year, month) {
+            return (lunarYearInfo(year) & (0x10000 >> month)) ? 30 : 29;
+        }
+
+        // 公历转农历
+        function solarToLunar(solarYear, solarMonth, solarDay) {
+            const baseDate = new Date(1900, 0, 30); // 改为1月30日
+            const objDate = new Date(solarYear, solarMonth - 1, solarDay);
+            let offset = Math.floor((objDate - baseDate) / 86400000) - 1; // 减去一天修正
+
+            let lunarYear = 1900;
+            let daysInYear = 0;
+
+            // 找到对应的农历年份
+            while (lunarYear < 2100 && offset > 0) {
+                daysInYear = lunarYearDays(lunarYear);
+                if (offset < daysInYear) break;
+                offset -= daysInYear;
+                lunarYear++;
+            }
+
+            // 找到对应的农历月份
+            let lunarMonth = 1;
+            let leap = leapMonth(lunarYear);
+            let isLeap = false;
+            let daysInMonth = 0;
+
+            while (lunarMonth < 13 && offset > 0) {
+                // 检查是否是闰月
+                if (leap > 0 && lunarMonth === (leap + 1) && !isLeap) {
+                    lunarMonth--;
+                    isLeap = true;
+                    daysInMonth = leapDays(lunarYear);
+                } else {
+                    daysInMonth = lunarMonthDays(lunarYear, lunarMonth);
+                }
+
+                if (offset < daysInMonth) break;
+                offset -= daysInMonth;
+
+                if (isLeap && lunarMonth === (leap + 1)) {
+                    isLeap = false;
+                }
+                lunarMonth++;
+            }
+
+            const lunarDay = offset + 1;
+            return { year: lunarYear, month: lunarMonth, day: lunarDay, isLeap };
+        }
+
+        // 农历转公历
+        function lunarToSolar(lunarYear, lunarMonth, lunarDay) {
+            const baseDate = new Date(1900, 0, 30); // 改为1月30日
+            let offset = 0;
+
+            // 计算从1900年到目标年份前一年的总天数
+            for (let year = 1900; year < lunarYear; year++) {
+                offset += lunarYearDays(year);
+            }
+
+            // 计算目标年份中从正月到目标月份前一个月的天数
+            let leap = leapMonth(lunarYear);
+            let isLeapAdded = false;
+
+            for (let month = 1; month < lunarMonth; month++) {
+                offset += lunarMonthDays(lunarYear, month);
+
+                // 如果当前月份是闰月，需要额外加上闰月的天数
+                if (leap > 0 && month === leap && !isLeapAdded) {
+                    offset += leapDays(lunarYear);
+                    isLeapAdded = true;
+                }
+            }
+
+            // 如果目标月份在闰月之后，且还没有加过闰月天数，需要加上
+            if (leap > 0 && lunarMonth > leap && !isLeapAdded) {
+                offset += leapDays(lunarYear);
+            }
+
+            // 加上目标月份中的天数
+            offset += lunarDay - 1;
+
+            const resultDate = new Date(baseDate.getTime() + (offset + 1) * 86400000);
+
+            return {
+                year: resultDate.getFullYear(),
+                month: resultDate.getMonth() + 1,
+                day: resultDate.getDate()
+            };
+        }
+
+        // 获取生肖
+        function getZodiac(year) {
+            return Animals[(year - 4) % 12];
+        }
+
+        // 获取天干地支
+        function getGanZhi(year) {
+            return Gan[(year - 4) % 10] + Zhi[(year - 4) % 12];
+        }
+
+        // 获取星期
+        function getWeekDay(year, month, day) {
+            const date = new Date(year, month - 1, day);
+            return "星期" + WeekDays[date.getDay()];
+        }
+
+        // 获取节气（简化版）
+        function getSolarTerm(month, day) {
+            const termDates = [
+                [6, 21], [20, 4], [6, 19], [21, 4], [6, 21], [21, 5], [6, 21], [23, 7],
+                [8, 23], [23, 8], [8, 23], [22, 7], [7, 23], [23, 7], [8, 23], [23, 8],
+                [8, 24], [23, 8], [9, 24], [24, 8], [8, 23], [22, 7], [7, 22], [22, 7]
+            ];
+
+            for (let i = 0; i < termDates.length; i++) {
+                const [termDay, termMonth] = termDates[i];
+                if (month === termMonth && Math.abs(day - termDay) <= 1) {
+                    return solarTerms[i];
+                }
+            }
+            return "-";
+        }
+
+        // 更新显示信息
+        function updateInfo(year, month, day) {
+            document.getElementById('zodiacAnimal').textContent = getZodiac(year);
+            document.getElementById('ganZhi').textContent = getGanZhi(year);
+            document.getElementById('weekDay').textContent = getWeekDay(year, month, day);
+            document.getElementById('solarTerm').textContent = getSolarTerm(month, day);
+        }
+
+        // 公历输入事件
+        function handleSolarInput() {
+            const year = parseInt(document.getElementById('solarYear').value);
+            const month = parseInt(document.getElementById('solarMonth').value);
+            const day = parseInt(document.getElementById('solarDay').value);
+            const resultDiv = document.getElementById('conversionResult');
+
+            if (year && month && day) {
+                try {
+                    const lunar = solarToLunar(year, month, day);
+                    const lunarText = `公历${year}年${month}月${day}日 ⇄ 农历${lunar.year}年${lunarMonths[lunar.month - 1]}月${lunarDays[lunar.day - 1]}`;
+                    resultDiv.textContent = lunarText;
+                    resultDiv.className = 'unified-result success';
+
+                    // 同步更新农历输入框
+                    document.getElementById('lunarYear').value = lunar.year;
+                    document.getElementById('lunarMonth').value = lunar.month;
+                    document.getElementById('lunarDay').value = lunar.day;
+
+                    updateInfo(year, month, day);
+                } catch (error) {
+                    resultDiv.textContent = '日期转换错误';
+                    resultDiv.className = 'unified-result error';
+                }
+            } else {
+                resultDiv.textContent = '请输入完整的日期进行转换';
+                resultDiv.className = 'unified-result';
+            }
+        }
+
+        // 农历输入事件
+        function handleLunarInput() {
+            const year = parseInt(document.getElementById('lunarYear').value);
+            const month = parseInt(document.getElementById('lunarMonth').value);
+            const day = parseInt(document.getElementById('lunarDay').value);
+            const resultDiv = document.getElementById('conversionResult');
+
+            if (year && month && day) {
+                try {
+                    const solar = lunarToSolar(year, month, day);
+                    const solarText = `农历${year}年${lunarMonths[month - 1]}月${lunarDays[day - 1]} ⇄ 公历${solar.year}年${solar.month}月${solar.day}日`;
+                    resultDiv.textContent = solarText;
+                    resultDiv.className = 'unified-result success';
+
+                    // 同步更新公历输入框
+                    document.getElementById('solarYear').value = solar.year;
+                    document.getElementById('solarMonth').value = solar.month;
+                    document.getElementById('solarDay').value = solar.day;
+
+                    updateInfo(solar.year, solar.month, solar.day);
+                } catch (error) {
+                    resultDiv.textContent = '日期转换错误';
+                    resultDiv.className = 'unified-result error';
+                }
+            } else {
+                resultDiv.textContent = '请输入完整的日期进行转换';
+                resultDiv.className = 'unified-result';
+            }
+        }
+
+        // 创建背景粒子
+        function createParticles() {
+            const particlesContainer = document.getElementById('particles');
+            for (let i = 0; i < 50; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.top = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 6 + 's';
+                particle.style.animationDuration = (Math.random() * 3 + 3) + 's';
+                particlesContainer.appendChild(particle);
+            }
+        }
+
+        // 初始化
+        window.addEventListener('load', function () {
+            createParticles();
+
+            // 设置当前日期
+            const today = new Date();
+            document.getElementById('solarYear').value = today.getFullYear();
+            document.getElementById('solarMonth').value = today.getMonth() + 1;
+            document.getElementById('solarDay').value = today.getDate();
+            handleSolarInput();
+
+            // 公历输入框事件监听
+            document.getElementById('solarYear').addEventListener('input', handleSolarInput);
+            document.getElementById('solarMonth').addEventListener('input', handleSolarInput);
+            document.getElementById('solarDay').addEventListener('input', handleSolarInput);
+
+            // 农历输入框事件监听
+            document.getElementById('lunarYear').addEventListener('input', handleLunarInput);
+            document.getElementById('lunarMonth').addEventListener('input', handleLunarInput);
+            document.getElementById('lunarDay').addEventListener('input', handleLunarInput);
+        });
+    </script>
+</body>
+
+</html>
