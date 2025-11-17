@@ -26,5 +26,61 @@
         "artist": "原神",
         "albumArt": "./icon.png",
         "audioUrl": "./music/甘露花海-钢琴版.mp3"
+    },
+    {
+        "id": 5,
+        "title": "德国战歌",
+        "artist": "未知",
+        "albumArt": "./icon.png",
+        "audioUrl": "./music/德国战歌.mp3"
+    },
+    {
+        "id": 6,
+        "title": "法国战歌",
+        "artist": "未知",
+        "albumArt": "./icon.png",
+        "audioUrl": "./music/法国战歌.mp3"
+    },
+    {
+        "id": 7,
+        "title": "芬兰战歌",
+        "artist": "未知",
+        "albumArt": "./icon.png",
+        "audioUrl": "./music/芬兰战歌.mp3"
+    },
+    {
+        "id": 8,
+        "title": "美国战歌",
+        "artist": "未知",
+        "albumArt": "./icon.png",
+        "audioUrl": "./music/美国战歌.mp3"
+    },
+    {
+        "id": 9,
+        "title": "日本战歌",
+        "artist": "未知",
+        "albumArt": "./icon.png",
+        "audioUrl": "./music/日本战歌.mp3"
+    },
+    {
+        "id": 10,
+        "title": "瑞典战歌",
+        "artist": "未知",
+        "albumArt": "./icon.png",
+        "audioUrl": "./music/瑞典战歌.mp3"
+    },
+    {
+        "id": 11,
+        "title": "希腊战歌",
+        "artist": "未知",
+        "albumArt": "./icon.png",
+        "audioUrl": "./music/希腊战歌.mp3"
+    },
+    {
+        "id": 12,
+        "title": "印度战歌",
+        "artist": "未知",
+        "albumArt": "./icon.png",
+        "audioUrl": "./music/印度战歌.mp3"
     }
 ]
