@@ -1,0 +1,443 @@
+:root {
+    --bg: #0b0b0b;
+    --panel: #121212;
+    --muted: #9aa0a6;
+    --accent: #1e90ff;
+    --card: #151515;
+}
+
+* {
+    box-sizing: border-box
+}
+
+html,
+body,
+#app {
+    height: 100%;
+}
+
+body {
+    margin: 0;
+    font-family: Segoe UI, Roboto, Arial;
+    background: var(--bg);
+    color: #e6e6e6;
+}
+
+.container {
+    display: flex;
+    height: 100vh
+}
+
+.sidebar {
+    width: 260px;
+    background: var(--panel);
+    padding: 12px;
+    overflow: auto;
+    border-right: 1px solid #111
+}
+
+.sidebar {
+    width: 260px;
+    background: var(--panel);
+    padding: 6px;
+    overflow: hidden;
+    border-right: 1px solid #111;
+    display: flex;
+    flex-direction: column
+}
+
+.menu-section {
+    margin: 0 0 0 0;
+    border-bottom: 1px solid #111;
+    padding: 8px;
+    position: relative
+}
+
+.menu-section h3 {
+    line-height: 34px;
+    margin: 0 0 0 0;
+    font-size: 14px;
+    color: var(--muted)
+}
+
+.menu-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    padding-left: 36px
+}
+
+.menu-list li {
+    padding: 8px;
+    border-radius: 6px;
+    margin-bottom: 6px;
+    background: transparent;
+    cursor: pointer
+}
+
+.menu-list li:hover {
+    background: #151515
+}
+
+button {
+    background: transparent;
+    border: 1px solid #262626;
+    color: var(--muted);
+    padding: 6px 8px;
+    border-radius: 6px;
+    cursor: pointer
+}
+
+.workspace {
+    flex: 1;
+    padding: 18px;
+    overflow: auto
+}
+
+#workspace-header {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 8px
+}
+
+.content {
+    background: var(--card);
+    padding: 16px;
+    border-radius: 8px
+}
+
+.form-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px
+}
+
+.form-row label {
+    width: 120px;
+    color: var(--muted)
+}
+
+.form-row input,
+.form-row select,
+.form-row textarea {
+    flex: 1;
+    padding: 8px;
+    border-radius: 6px;
+    border: 1px solid #222;
+    background: #0c0c0c;
+    color: #e6e6e6
+}
+
+.form-row input[type="number"] {
+    max-width: 140px
+}
+
+.item {
+    padding: 10px;
+    border-radius: 8px;
+    background: linear-gradient(180deg, #0f0f0f, #0b0b0b);
+    margin-bottom: 8px;
+    border: 1px solid #1a1a1a
+}
+
+/* quantity icon hint */
+.member-count::after {
+    content: ' ✎';
+    color: var(--muted);
+    font-size: 12px;
+    margin-left: 4px;
+}
+
+/* squad options grid */
+.opts-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+
+.opts-grid h4 {
+    grid-column: 1 / -1;
+    margin-top: 0;
+}
+
+.opts-grid label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+/* drag styling */
+.item.dragging {
+    opacity: 0.4;
+}
+
+.item.drag-over {
+    border: 1px dashed var(--accent);
+}
+
+/* inline quantity input */
+.member-count {
+    background: transparent;
+    border: 1px solid #333;
+    color: #e6e6e6;
+    border-radius: 4px;
+    text-align: center;
+    padding: 2px 4px;
+    width: 60px; /* support 4 digits */
+    -moz-appearance: textfield;
+}
+.member-count::-webkit-outer-spin-button,
+.member-count::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.member-count:focus {
+    outline: none;
+    border-color: var(--accent);
+    background: #1a1a1a;
+}
+
+.drop-target {
+    min-height: 70px;
+    border: 1px dashed #222;
+    padding: 10px;
+    border-radius: 8px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.01), transparent)
+}
+
+.small {
+    font-size: 12px;
+    color: var(--muted)
+}
+
+/* 按钮统一样式 */
+button {
+    background: transparent;
+    border: 1px solid #262626;
+    color: var(--muted);
+    padding: 8px 10px;
+    border-radius: 8px;
+    cursor: pointer
+}
+
+button:hover {
+    border-color: var(--accent);
+    color: var(--accent)
+}
+
+/* 工具栏 */
+.toolbar button {
+    margin-left: 8px
+}
+
+/* 左侧菜单增强 */
+.menu-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px
+}
+
+.menu-list li::before {
+    display: none
+}
+
+.menu-list li.active {
+    background: linear-gradient(90deg, rgba(30, 144, 255, 0.12), transparent);
+    border-left: 4px solid var(--accent);
+    color: #fff
+}
+
+.menu-section h3 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between
+}
+
+.menu-section .section-actions {
+    display: inline-flex;
+    gap: 6px;
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    opacity: 0;
+    transition: opacity .12s ease
+}
+
+.menu-section .section-actions button {
+    padding: 6px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.03)
+}
+
+/* 仅在展开或悬停时显示浮动按钮 */
+.menu-section:hover .section-actions,
+.menu-section:not(.collapsed) .section-actions {
+    opacity: 1
+}
+
+/* 给标题留出右侧空间，防止浮动按钮遮挡 */
+.menu-section h3 {
+    padding-left: 36px;
+    padding-right: 72px
+}
+
+/* 展开时占满左侧可用空间 */
+.menu-section {
+    flex: 0 0 auto
+}
+
+.menu-section:not(.collapsed) {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column
+}
+
+.menu-section:not(.collapsed) .menu-list {
+    flex: 1;
+    overflow: auto;
+    margin-top: 8px
+}
+
+/* 分割线更明显 */
+.menu-section+.menu-section {
+    border-top: 2px solid #222;
+    margin-top: 6px;
+    padding-top: 10px
+}
+
+/* 手风琴分组样式 */
+.menu-section {
+    overflow: hidden;
+    transition: background .18s
+}
+
+.menu-section h3 {
+    cursor: pointer
+}
+
+/* 分组箭头移到左侧 */
+.menu-section h3::before {
+    content: '▾';
+    color: var(--muted);
+    position: absolute;
+    left: 8px;
+    font-size: 12px
+}
+
+.menu-section.collapsed h3::before {
+    content: '▸';
+}
+
+.menu-section.collapsed .menu-list {
+    display: none
+}
+
+/* 居中 header 工具条 */
+#workspace-header {
+    font-size: 16px;
+    color: var(--muted);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between
+}
+
+/* 工作区内主标题 */
+.workspace .content h2 {
+    font-size: 20px;
+    margin-top: 0
+}
+
+/* 滚动条细节 */
+/* webkit scrollbar for sidebar and workspace */
+.sidebar::-webkit-scrollbar,
+.workspace::-webkit-scrollbar,
+.menu-list::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.sidebar::-webkit-scrollbar-track,
+.workspace::-webkit-scrollbar-track,
+.menu-list::-webkit-scrollbar-track {
+    background: var(--panel);
+}
+
+.sidebar::-webkit-scrollbar-thumb,
+.workspace::-webkit-scrollbar-thumb,
+.menu-list::-webkit-scrollbar-thumb {
+    background: #2a2a2a;
+    border-radius: 4px;
+    border: 2px solid var(--panel);
+}
+
+.sidebar::-webkit-scrollbar-thumb:hover,
+.workspace::-webkit-scrollbar-thumb:hover,
+.menu-list::-webkit-scrollbar-thumb:hover {
+    background: var(--accent);
+}
+
+/* firefox scrollbar */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: #2a2a2a var(--panel);
+}
+
+/* 成员双栏：左侧成员，右侧单位调色板 */
+.members-area {
+    display: flex;
+    gap: 12px;
+    margin-top: 8px;
+}
+.members-col {
+    flex: 1 1 60%;
+    min-width: 220px;
+    background: rgba(255,255,255,0.01);
+    padding: 8px;
+    border-radius: 6px;
+    max-height: 420px;
+    overflow: auto;
+}
+.units-col {
+    flex: 0 0 260px;
+    background: rgba(255,255,255,0.01);
+    padding: 8px;
+    border-radius: 6px;
+    max-height: 420px;
+    overflow: auto;
+    border-left: 1px solid #111;
+}
+.unit-palette {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 6px;
+}
+.unit-item {
+    padding: 8px;
+    border-radius: 6px;
+    background: linear-gradient(180deg,#0f0f0f,#0b0b0b);
+    border: 1px solid #1a1a1a;
+    cursor: grab;
+    color: #e6e6e6;
+}
+.unit-item:active { cursor: grabbing; }
+.unit-item.dragging { opacity: 0.5; transform: scale(0.99); }
+.units-col .small { margin-bottom:6px; color:var(--muted); }
+.unit-item:hover { border-color: var(--accent); color:#fff; box-shadow: 0 2px 6px rgba(30,144,255,0.06); }
+
+/* 单位面板搜索框 */
+.unit-search {
+    width: 100%;
+    padding: 8px;
+    border-radius: 6px;
+    border: 1px solid #222;
+    background: #0c0c0c;
+    color: #e6e6e6;
+    margin-top: 8px;
+}
+.unit-search:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(30,144,255,0.04); }
