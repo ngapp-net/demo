@@ -100,28 +100,215 @@ function inputRow(labelText, inputEl) {
 function renderUnitDetail(root, i) {
     const u = state.units[i]; root.innerHTML = `<h3>单位 - ${u.name}</h3>`;
     const card = document.createElement('div'); card.className = 'content';
-    const regInput = document.createElement('input'); regInput.value = u.reg; const nameInput = document.createElement('input'); nameInput.value = u.name;
+    const regInput = document.createElement('input'); regInput.value = u.reg; regInput.addEventListener('input', () => { u.reg = regInput.value; save(); });
+    const nameInput = document.createElement('input'); nameInput.value = u.name; nameInput.addEventListener('input', () => { u.name = nameInput.value; save(); });
     card.appendChild(inputRow('注册名', regInput)); card.appendChild(inputRow('显示名', nameInput));
-    const saveBtn = document.createElement('button'); saveBtn.textContent = '保存'; saveBtn.addEventListener('click', () => { u.reg = regInput.value; u.name = nameInput.value; save(); renderMenuList(); openDetail('unit', i); });
-    const delBtn = document.createElement('button'); delBtn.textContent = '删除'; delBtn.style.marginLeft = '8px'; delBtn.addEventListener('click', () => { if (confirm('删除该单位？')) { state.units.splice(i, 1); save(); renderMenuList(); el('workspace-content').innerHTML = '<p>已删除</p>'; } });
+    const saveBtn = document.createElement('button'); saveBtn.textContent = '保存'; saveBtn.style.marginTop = '10px'; saveBtn.addEventListener('click', () => { u.reg = regInput.value; u.name = nameInput.value; save(); renderMenuList(); openDetail('unit', i); });
+    const delBtn = document.createElement('button'); delBtn.textContent = '删除'; delBtn.style.marginLeft = '8px'; delBtn.style.color = 'red'; delBtn.addEventListener('click', () => { if (confirm('删除该单位？')) { state.units.splice(i, 1); save(); renderMenuList(); el('workspace-content').innerHTML = '<p>已删除</p>'; } });
     card.appendChild(saveBtn); card.appendChild(delBtn); root.appendChild(card);
 }
 
 function renderScriptDetail(root, i) {
     const s = state.scripts[i]; root.innerHTML = `<h3>脚本 - ${s.name}</h3>`;
     const card = document.createElement('div'); card.className = 'content';
-    const idInput = document.createElement('input'); idInput.value = s.id; const nameInput = document.createElement('input'); nameInput.value = s.name;
+    const idInput = document.createElement('input'); idInput.value = s.id; idInput.addEventListener('input', () => { s.id = idInput.value; save(); });
+    const nameInput = document.createElement('input'); nameInput.value = s.name; nameInput.addEventListener('input', () => { s.name = nameInput.value; save(); });
     card.appendChild(inputRow('脚本ID', idInput)); card.appendChild(inputRow('脚本名称', nameInput));
-    const actionsContainer = document.createElement('div'); actionsContainer.innerHTML = '<h4>行为列表</h4>';
-    const list = document.createElement('div'); (s.actions || []).forEach((a, ai) => { const row = document.createElement('div'); row.className = 'item'; row.textContent = `${a.id || ('act' + ai)} - ${a.type || ''}`; list.appendChild(row); });
-    actionsContainer.appendChild(list);
-    const addAct = document.createElement('button'); addAct.textContent = '添加行为'; addAct.addEventListener('click', () => {
-        const aid = prompt('行为ID'); if (!aid) return; const atype = prompt('行为类型'); const p1 = prompt('参数1'); const p2 = prompt('参数2'); s.actions = s.actions || []; s.actions.push({ id: aid, type: atype, p1, p2 }); save(); renderMenuList(); openDetail('script', i);
+
+    // actions area with two columns
+    const actionsArea = document.createElement('div'); actionsArea.className = 'actions-area';
+
+    const customCol = document.createElement('div'); customCol.className = 'actions-col custom-col';
+    customCol.dataset.index = i; // allow identifying script index when dropping on column
+    customCol.innerHTML = '<h4>行为列表</h4>';
+    const customList = document.createElement('div'); customList.className = 'actions-list';
+    customList.dataset.index = i;
+    (s.actions || []).forEach((a, ai) => {
+        customList.appendChild(createActionItem(a, ai, i));
     });
-    card.appendChild(actionsContainer); card.appendChild(addAct);
-    const saveBtn = document.createElement('button'); saveBtn.textContent = '保存'; saveBtn.addEventListener('click', () => { s.id = idInput.value; s.name = nameInput.value; save(); renderMenuList(); openDetail('script', i); });
-    const delBtn = document.createElement('button'); delBtn.textContent = '删除'; delBtn.style.marginLeft = '8px'; delBtn.addEventListener('click', () => { if (confirm('删除该脚本？')) { state.scripts.splice(i, 1); save(); renderMenuList(); el('workspace-content').innerHTML = '<p>已删除</p>'; } });
+    // allow dropping into empty list
+    customList.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+    customList.addEventListener('dragenter', e => { e.preventDefault(); customList.classList.add('drag-over'); });
+    customList.addEventListener('dragleave', e => { customList.classList.remove('drag-over'); });
+    customList.addEventListener('drop', (e) => { customList.classList.remove('drag-over'); onActionDrop(e); });
+    customCol.appendChild(customList);
+    // make whole column a drop target too (helps when list is empty or dragging over padding)
+    customCol.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+    customCol.addEventListener('drop', (e) => {
+        // only handle if dropped directly on the column (not bubbled from inner list)
+        if (e.target === customCol) {
+            onActionDrop(e);
+        }
+    });
+    actionsArea.appendChild(customCol);
+
+    const systemCol = document.createElement('div'); systemCol.className = 'actions-col system-col';
+    systemCol.innerHTML = '<h4>系统行为</h4>';
+    const systemList = document.createElement('div'); systemList.className = 'system-list';
+    (window.systemActions || []).forEach((sa, si) => {
+        const it = createSystemActionItem(sa, si);
+        systemList.appendChild(it);
+    });
+    systemCol.appendChild(systemList);
+    actionsArea.appendChild(systemCol);
+
+    card.appendChild(actionsArea);
+
+    const addAct = document.createElement('button'); addAct.textContent = '添加行为';
+    addAct.addEventListener('click', () => {
+        const aid = prompt('行为ID'); if (!aid) return;
+        const atype = prompt('行为类型');
+        s.actions = s.actions || [];
+        s.actions.push({ id: aid, type: atype, params: {} });
+        save(); renderMenuList(); openDetail('script', i);
+    });
+    card.appendChild(addAct);
+
+    const saveBtn = document.createElement('button'); saveBtn.textContent = '保存'; saveBtn.style.marginTop = '10px'; saveBtn.addEventListener('click', () => { s.id = idInput.value; s.name = nameInput.value; save(); renderMenuList(); openDetail('script', i); });
+    const delBtn = document.createElement('button'); delBtn.textContent = '删除'; delBtn.style.marginLeft = '8px'; delBtn.style.color = 'red'; delBtn.addEventListener('click', () => { if (confirm('删除该脚本？')) { state.scripts.splice(i, 1); save(); renderMenuList(); el('workspace-content').innerHTML = '<p>已删除</p>'; } });
     card.appendChild(saveBtn); card.appendChild(delBtn); root.appendChild(card);
+}
+
+// helper to create a custom action element
+function createActionItem(action, idx, scriptIdx) {
+    const row = document.createElement('div');
+    row.className = 'action-item';
+    row.draggable = true;
+    row.dataset.type = 'action';
+    row.dataset.index = idx;
+    row.addEventListener('dragstart', onActionDragStart);
+    row.addEventListener('dragend', e => e.target.classList.remove('dragging'));
+    row.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; row.classList.add('drag-over'); });
+    row.addEventListener('dragleave', e => row.classList.remove('drag-over'));
+    row.addEventListener('drop', onActionDrop);
+    // delete button first
+    const delBtn = document.createElement('button');
+    delBtn.textContent = '×';
+    delBtn.style.marginRight = '6px';
+    delBtn.style.color = 'red';
+    delBtn.style.fontSize = '12px';
+    delBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const si = parseInt(row.closest('.actions-list').dataset.index, 10);
+        if (!isNaN(si) && state.scripts[si] && state.scripts[si].actions) {
+            state.scripts[si].actions.splice(idx, 1);
+            save(); renderMenuList(); openDetail('script', si);
+        }
+    });
+    row.appendChild(delBtn);
+    // line number
+    const num = document.createElement('span');
+    num.textContent = idx + ':';
+    num.style.marginRight = '6px';
+    num.style.color = 'var(--muted)';
+    row.appendChild(num);
+    const label = document.createElement('span');
+    label.textContent = `${action.id || ('act' + idx)} - ${action.type || ''}`;
+    label.style.cursor = 'pointer';
+    label.addEventListener('click', () => { showActionParams(action, row); });
+    row.appendChild(label);
+    return row;
+}
+
+// helper to create a system action element
+function createSystemActionItem(sa, idx) {
+    const row = document.createElement('div');
+    row.className = 'system-item';
+    row.draggable = true;
+    row.dataset.type = 'system-action';
+    row.dataset.index = idx;
+    row.addEventListener('dragstart', onDragStart);
+    // no drop or order on right side
+    row.textContent = sa.name;
+    return row;
+}
+
+// show or toggle parameters editor for an action
+function showActionParams(action, container) {
+    let editor = container.querySelector('.params-editor');
+    if (editor) {
+        editor.remove();
+        return;
+    }
+    editor = document.createElement('div');
+    editor.className = 'params-editor';
+    editor.style.marginTop = '6px';
+    const defs = (window.systemActions || []).find(sa => sa.id === action.id)?.params || [];
+    (defs.length ? defs : Object.keys(action.params || {}).map(k => ({ key: k, label: k, type: 'text' }))).forEach(def => {
+        const inp = def.type === 'select' ? document.createElement('select') : document.createElement('input');
+        if (def.type === 'number') inp.type = 'number';
+        if (def.type === 'select' && def.options) {
+            def.options.forEach(o => { const opt = document.createElement('option'); opt.value = o; opt.textContent = o; if (action.params && action.params[def.key] === o) opt.selected = true; inp.appendChild(opt); });
+        } else {
+            inp.value = action.params ? action.params[def.key] : '';
+        }
+        inp.addEventListener('input', () => {
+            action.params = action.params || {};
+            action.params[def.key] = inp.value;
+            save();
+        });
+        const row = document.createElement('div');
+        row.appendChild(document.createTextNode(def.label + ': '));
+        row.appendChild(inp);
+        editor.appendChild(row);
+    });
+    container.appendChild(editor);
+}
+
+// drag helpers for actions
+let draggingAction = { sourceIdx: null };
+function onActionDragStart(e) {
+    const el = e.target;
+    draggingAction.sourceIdx = parseInt(el.dataset.index, 10);
+    el.classList.add('dragging');
+}
+function onActionDrop(e) {
+    e.preventDefault();
+    e.stopPropagation(); // avoid bubbling triggering other listeners
+    const isList = e.currentTarget.classList.contains('actions-list');
+    // find script index either from list or from column wrapper
+    const scriptElem = e.currentTarget.closest('.actions-list, .actions-col');
+    const scriptIdx = scriptElem ? parseInt(scriptElem.dataset.index, 10) : NaN;
+    let destIdx;
+    if (isList) {
+        // drop directly onto an existing item; decide before/after based on pointer
+        const idxVal = parseInt(e.currentTarget.dataset.index, 10);
+        const rect = e.currentTarget.getBoundingClientRect();
+        const halfway = rect.top + rect.height / 2;
+        destIdx = idxVal + (e.clientY > halfway ? 1 : 0);
+    } else {
+        // dropped on container (column or empty space) -> append
+        destIdx = state.scripts[scriptIdx].actions ? state.scripts[scriptIdx].actions.length : 0;
+    }
+    // debug info
+    console.log('onActionDrop', { scriptIdx, destIdx, isList, target: e.target });
+    // handle system action insertion
+    let payload;
+    try { payload = JSON.parse(e.dataTransfer.getData('text/plain')); } catch (_) {}
+    if (payload) console.log('drop payload', payload);
+    // ensure we have a valid script index and script object
+    if (!isNaN(scriptIdx) && state.scripts[scriptIdx]) {
+        if (payload && payload.type === 'system-action') {
+            const sa = (window.systemActions || [])[parseInt(payload.index, 10)];
+            if (sa) {
+                const newAct = { id: sa.id, type: sa.name, params: {} };
+                if (sa.params) sa.params.forEach(p => { newAct.params[p.key] = ''; });
+                state.scripts[scriptIdx].actions = state.scripts[scriptIdx].actions || [];
+                state.scripts[scriptIdx].actions.splice(destIdx, 0, newAct);
+                save(); renderMenuList(); openDetail('script', scriptIdx);
+            }
+            return;
+        }
+        // reorder existing action
+        if (destIdx != null && draggingAction.sourceIdx != null) {
+            const arr = state.scripts[scriptIdx].actions;
+            const item = arr.splice(draggingAction.sourceIdx, 1)[0];
+            arr.splice(destIdx, 0, item);
+            save(); renderMenuList(); openDetail('script', scriptIdx);
+        }
+    } else {
+        console.warn('drop ignored: invalid scriptIdx', scriptIdx);
+    }
 }
 
 const squadOptionsList = [
@@ -131,25 +318,25 @@ const squadOptionsList = [
 function renderSquadDetail(root, i) {
     const q = state.squads[i]; root.innerHTML = `<h3>小队 - ${q.name}</h3>`;
     const card = document.createElement('div'); card.className = 'content';
-    const idInput = document.createElement('input'); idInput.value = q.id || '';
-    const nameInput = document.createElement('input'); nameInput.value = q.name || '';
-    const groupSel = document.createElement('select');['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].forEach(g => { const o = document.createElement('option'); o.value = g; o.textContent = g; if (q.group === g) o.selected = true; groupSel.appendChild(o); });
+    const idInput = document.createElement('input'); idInput.value = q.id || ''; idInput.addEventListener('input', () => { q.id = idInput.value; save(); });
+    const nameInput = document.createElement('input'); nameInput.value = q.name || ''; nameInput.addEventListener('input', () => { q.name = nameInput.value; save(); });
+    const groupSel = document.createElement('select');['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].forEach(g => { const o = document.createElement('option'); o.value = g; o.textContent = g; if (q.group === g) o.selected = true; groupSel.appendChild(o); }); groupSel.addEventListener('change', () => { q.group = groupSel.value; save(); });
     const scriptSel = document.createElement('select'); const noneOpt = document.createElement('option'); noneOpt.value = ''; noneOpt.textContent = '(无)'; scriptSel.appendChild(noneOpt);
-    state.scripts.forEach((s, si) => { const o = document.createElement('option'); o.value = si; o.textContent = s.name; if (q.script === si) o.selected = true; scriptSel.appendChild(o); });
-    const tagInput = document.createElement('input'); tagInput.value = q.tag || '';
-    const starsSel = document.createElement('select');[1, 2, 3].forEach(sv => { const o = document.createElement('option'); o.value = sv; o.textContent = sv; if (q.stars == sv) o.selected = true; starsSel.appendChild(o); });
-    const transportInput = document.createElement('input'); transportInput.type = 'number'; transportInput.value = q.transport_start == null ? '' : q.transport_start;
-    const priorityInput = document.createElement('input'); priorityInput.value = q.priority || '';
-    const groupStr = document.createElement('input'); groupStr.value = q.groupName || '';
-    const maxInput = document.createElement('input'); maxInput.value = q.max || '';
-    const appearInput = document.createElement('input'); appearInput.type = 'number'; appearInput.value = q.appear_at || 0;
-    const techSel = document.createElement('select'); for (let t = 1; t <= 10; t++) { const o = document.createElement('option'); o.value = t; o.textContent = t; if (q.tech == t) o.selected = true; techSel.appendChild(o); }
-    const mindSel = document.createElement('select');[['0', '随机'], ['1', '加入小队'], ['2', '放部队回收厂'], ['3', '放入生化反应炉'], ['4', '寻敌'], ['5', '什么都不做']].forEach(it => { const o = document.createElement('option'); o.value = it[0]; o.textContent = it[1]; if (String(q.mind) == it[0]) o.selected = true; mindSel.appendChild(o); });
+    state.scripts.forEach((s, si) => { const o = document.createElement('option'); o.value = si; o.textContent = s.name; if (q.script === si) o.selected = true; scriptSel.appendChild(o); }); scriptSel.addEventListener('change', () => { q.script = scriptSel.value === '' ? null : parseInt(scriptSel.value, 10); save(); });
+    const tagInput = document.createElement('input'); tagInput.value = q.tag || ''; tagInput.addEventListener('input', () => { q.tag = tagInput.value; save(); });
+    const starsSel = document.createElement('select');[1, 2, 3].forEach(sv => { const o = document.createElement('option'); o.value = sv; o.textContent = sv; if (q.stars == sv) o.selected = true; starsSel.appendChild(o); }); starsSel.addEventListener('change', () => { q.stars = parseInt(starsSel.value, 10); save(); });
+    const transportInput = document.createElement('input'); transportInput.type = 'number'; transportInput.value = q.transport_start == null ? '' : q.transport_start; transportInput.addEventListener('input', () => { q.transport_start = transportInput.value === '' ? null : parseInt(transportInput.value, 10); save(); });
+    const priorityInput = document.createElement('input'); priorityInput.value = q.priority || ''; priorityInput.addEventListener('input', () => { q.priority = priorityInput.value; save(); });
+    const groupStr = document.createElement('input'); groupStr.value = q.groupName || ''; groupStr.addEventListener('input', () => { q.groupName = groupStr.value; save(); });
+    const maxInput = document.createElement('input'); maxInput.value = q.max || ''; maxInput.addEventListener('input', () => { q.max = maxInput.value; save(); });
+    const appearInput = document.createElement('input'); appearInput.type = 'number'; appearInput.value = q.appear_at || 0; appearInput.addEventListener('input', () => { q.appear_at = parseInt(appearInput.value || 0, 10); save(); });
+    const techSel = document.createElement('select'); for (let t = 1; t <= 10; t++) { const o = document.createElement('option'); o.value = t; o.textContent = t; if (q.tech == t) o.selected = true; techSel.appendChild(o); } techSel.addEventListener('change', () => { q.tech = parseInt(techSel.value, 10); save(); });
+    const mindSel = document.createElement('select');[['0', '随机'], ['1', '加入小队'], ['2', '放部队回收厂'], ['3', '放入生化反应炉'], ['4', '寻敌'], ['5', '什么都不做']].forEach(it => { const o = document.createElement('option'); o.value = it[0]; o.textContent = it[1]; if (String(q.mind) == it[0]) o.selected = true; mindSel.appendChild(o); }); mindSel.addEventListener('change', () => { q.mind = parseInt(mindSel.value, 10); save(); });
 
     card.appendChild(inputRow('小队ID', idInput)); card.appendChild(inputRow('小队名称', nameInput)); card.appendChild(inputRow('小队所属', groupSel)); card.appendChild(inputRow('关联脚本', scriptSel)); card.appendChild(inputRow('关联标签', tagInput)); card.appendChild(inputRow('星级', starsSel)); card.appendChild(inputRow('运输机起始位置', transportInput)); card.appendChild(inputRow('优先级', priorityInput)); card.appendChild(inputRow('分组', groupStr)); card.appendChild(inputRow('最大', maxInput)); card.appendChild(inputRow('小队出现于', appearInput)); card.appendChild(inputRow('科技等级', techSel)); card.appendChild(inputRow('心控结果', mindSel));
 
     const optsBox = document.createElement('div'); optsBox.className = 'opts-grid'; optsBox.innerHTML = '<h4>选项配置</h4>';
-    squadOptionsList.forEach(opt => { const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = q.options && q.options[opt]; cb.id = 'opt_' + opt; const lb = document.createElement('label'); lb.appendChild(cb); lb.appendChild(document.createTextNode(opt)); optsBox.appendChild(lb); });
+    squadOptionsList.forEach(opt => { const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = q.options && q.options[opt]; cb.id = 'opt_' + opt; cb.addEventListener('change', () => { q.options = q.options || {}; q.options[opt] = cb.checked; save(); }); const lb = document.createElement('label'); lb.appendChild(cb); lb.appendChild(document.createTextNode(opt)); optsBox.appendChild(lb); });
     card.appendChild(optsBox);
 
     card.appendChild(document.createElement('h4')).textContent = '成员 (左侧为已添加，右侧为全部单位，拖拽单位到左侧)';
@@ -166,13 +353,13 @@ function renderSquadDetail(root, i) {
         it.addEventListener('dragleave', e => { e.target.classList.remove('drag-over'); });
         it.addEventListener('drop', onMemberDrop);
         // delete button first
-        const del = document.createElement('button'); del.textContent = '×'; del.style.marginRight = '6px'; del.style.fontSize = '12px';
+        const del = document.createElement('button'); del.textContent = '×'; del.style.marginRight = '6px'; del.style.fontSize = '12px'; del.style.color = 'red';
         del.addEventListener('click', () => { q.members.splice(mi, 1); save(); renderMenuList(); openDetail('squad', i); });
         it.appendChild(del);
         // quantity input
         if (m.count != null) {
             const qtyInput = document.createElement('input'); qtyInput.type = 'number'; qtyInput.value = m.count; qtyInput.min = 1; qtyInput.className = 'member-count'; qtyInput.style.width = '60px'; qtyInput.style.marginRight = '8px';
-            qtyInput.addEventListener('change', () => { const n = parseInt(qtyInput.value, 10); if (!isNaN(n) && n > 0) { m.count = n; save(); renderMenuList(); openDetail('squad', i); } else { qtyInput.value = m.count; } });
+            qtyInput.addEventListener('change', () => { const n = parseInt(qtyInput.value, 10); if (!isNaN(n) && n > 0) { m.count = n; save(); } else { qtyInput.value = m.count; } });
             it.appendChild(qtyInput);
         }
         it.appendChild(document.createTextNode(`${m.name} (${m.reg}) `));
@@ -208,33 +395,50 @@ function renderSquadDetail(root, i) {
     membersArea.appendChild(unitsCol);
     card.appendChild(membersArea);
 
-    const saveBtn = document.createElement('button'); saveBtn.textContent = '保存'; saveBtn.addEventListener('click', () => {
+    const saveBtn = document.createElement('button'); saveBtn.textContent = '保存'; saveBtn.style.marginTop = '10px'; saveBtn.addEventListener('click', () => {
         q.id = idInput.value; q.name = nameInput.value; q.group = groupSel.value; q.script = scriptSel.value === '' ? null : parseInt(scriptSel.value, 10); q.tag = tagInput.value; q.stars = parseInt(starsSel.value, 10); q.transport_start = transportInput.value === '' ? null : parseInt(transportInput.value, 10); q.priority = priorityInput.value; q.groupName = groupStr.value; q.max = maxInput.value; q.appear_at = parseInt(appearInput.value || 0, 10); q.tech = parseInt(techSel.value, 10); q.mind = parseInt(mindSel.value, 10);
         q.options = q.options || {}; squadOptionsList.forEach(opt => { q.options[opt] = !!document.getElementById('opt_' + opt).checked; });
         save(); renderMenuList(); openDetail('squad', i);
     });
-    const delBtn = document.createElement('button'); delBtn.textContent = '删除'; delBtn.style.marginLeft = '8px'; delBtn.addEventListener('click', () => { if (confirm('删除该小队？')) { state.squads.splice(i, 1); save(); renderMenuList(); el('workspace-content').innerHTML = '<p>已删除</p>'; } });
+    const delBtn = document.createElement('button'); delBtn.textContent = '删除'; delBtn.style.marginLeft = '8px'; delBtn.style.color = 'red'; delBtn.addEventListener('click', () => { if (confirm('删除该小队？')) { state.squads.splice(i, 1); save(); renderMenuList(); el('workspace-content').innerHTML = '<p>已删除</p>'; } });
     card.appendChild(saveBtn); card.appendChild(delBtn); root.appendChild(card);
 }
 
 function renderConfigDetail(root, i) {
     const c = state.configs[i]; root.innerHTML = `<h3>刷兵配置 - ${c.name || ('配置' + (i + 1))}</h3>`;
     const card = document.createElement('div'); card.className = 'content';
-    const nameInput = document.createElement('input'); nameInput.value = c.name || '';
-    const triggerSel = document.createElement('select');[['manual', '手动/未设置'], ['elapsed', '游戏流失时间'], ['time_range', '某时间段内循环']].forEach(it => { const o = document.createElement('option'); o.value = it[0]; o.textContent = it[1]; if (c.trigger === it[0]) o.selected = true; triggerSel.appendChild(o); });
-    const startInput = document.createElement('input'); startInput.type = 'number'; startInput.value = c.start || 0; const endInput = document.createElement('input'); endInput.type = 'number'; endInput.value = c.end || 0; const intervalInput = document.createElement('input'); intervalInput.type = 'number'; intervalInput.value = c.interval || 30;
+    const nameInput = document.createElement('input'); nameInput.value = c.name || ''; nameInput.addEventListener('input', () => { c.name = nameInput.value; save(); });
+    const triggerSel = document.createElement('select');[['manual', '手动/未设置'], ['elapsed', '游戏流失时间'], ['time_range', '某时间段内循环']].forEach(it => { const o = document.createElement('option'); o.value = it[0]; o.textContent = it[1]; if (c.trigger === it[0]) o.selected = true; triggerSel.appendChild(o); }); triggerSel.addEventListener('change', () => { c.trigger = triggerSel.value; save(); });
+    const startInput = document.createElement('input'); startInput.type = 'number'; startInput.value = c.start || 0; startInput.addEventListener('input', () => { c.start = parseInt(startInput.value || 0, 10); save(); });
+    const endInput = document.createElement('input'); endInput.type = 'number'; endInput.value = c.end || 0; endInput.addEventListener('input', () => { c.end = parseInt(endInput.value || 0, 10); save(); });
+    const intervalInput = document.createElement('input'); intervalInput.type = 'number'; intervalInput.value = c.interval || 30; intervalInput.addEventListener('input', () => { c.interval = parseInt(intervalInput.value || 0, 10); save(); });
     card.appendChild(inputRow('配置名称', nameInput)); card.appendChild(inputRow('触发条件', triggerSel)); card.appendChild(inputRow('开始时间(秒)', startInput)); card.appendChild(inputRow('结束时间(秒)', endInput)); card.appendChild(inputRow('间隔时间(秒)', intervalInput));
     card.appendChild(document.createElement('h4')).textContent = '小队列表 (可拖拽小队到下方)';
     const target = document.createElement('div'); target.className = 'drop-target'; target.dataset.type = 'config-squads'; target.dataset.index = i; target.addEventListener('dragover', e => e.preventDefault()); target.addEventListener('drop', onDropToConfig);
     (c.squads || []).forEach(si => { const s = state.squads[si]; if (s) { const it = document.createElement('div'); it.className = 'item'; it.textContent = s.name; target.appendChild(it); } });
     card.appendChild(target);
-    const saveBtn = document.createElement('button'); saveBtn.textContent = '保存'; saveBtn.addEventListener('click', () => { c.name = nameInput.value; c.trigger = triggerSel.value; c.start = parseInt(startInput.value || 0, 10); c.end = parseInt(endInput.value || 0, 10); c.interval = parseInt(intervalInput.value || 0, 10); save(); renderMenuList(); openDetail('config', i); });
-    const delBtn = document.createElement('button'); delBtn.textContent = '删除'; delBtn.style.marginLeft = '8px'; delBtn.addEventListener('click', () => { if (confirm('删除该配置？')) { state.configs.splice(i, 1); save(); renderMenuList(); el('workspace-content').innerHTML = '<p>已删除</p>'; } });
+    const saveBtn = document.createElement('button'); saveBtn.textContent = '保存'; saveBtn.style.marginTop = '10px'; saveBtn.addEventListener('click', () => { c.name = nameInput.value; c.trigger = triggerSel.value; c.start = parseInt(startInput.value || 0, 10); c.end = parseInt(endInput.value || 0, 10); c.interval = parseInt(intervalInput.value || 0, 10); save(); renderMenuList(); openDetail('config', i); });
+    const delBtn = document.createElement('button'); delBtn.textContent = '删除'; delBtn.style.marginLeft = '8px'; delBtn.style.color = 'red'; delBtn.addEventListener('click', () => { if (confirm('删除该配置？')) { state.configs.splice(i, 1); save(); renderMenuList(); el('workspace-content').innerHTML = '<p>已删除</p>'; } });
     const addSquadBtn = document.createElement('button'); addSquadBtn.textContent = '快速添加现有小队'; addSquadBtn.style.marginLeft = '8px'; addSquadBtn.addEventListener('click', () => { const idx = prompt('输入小队索引(从0开始)'); const ni = parseInt(idx, 10); if (!isNaN(ni) && state.squads[ni]) { c.squads = c.squads || []; c.squads.push(ni); save(); renderMenuList(); openDetail('config', i); } });
     card.appendChild(saveBtn); card.appendChild(delBtn); card.appendChild(addSquadBtn); root.appendChild(card);
 }
 
-function onDragStart(e) { const t = e.target; e.dataTransfer.setData('text/plain', JSON.stringify({ type: t.dataset.type, index: t.dataset.index })); }
+function onDragStart(e) { const t = e.target; const payload = { type: t.dataset.type, index: t.dataset.index };
+    e.dataTransfer.setData('text/plain', JSON.stringify(payload));
+    // allow copying/moving
+    e.dataTransfer.effectAllowed = 'copyMove';
+    console.log('dragstart', payload);
+}
+
+// global listener to catch any dragstart (debug)
+document.addEventListener('dragstart', e => {
+    console.log('global dragstart event', e.target, e);
+});
+// global drop listener to see if any drop occurs anywhere
+document.addEventListener('drop', e => {
+    console.log('global drop event', e.target, e);
+});
+
 
 // member drag reorder helpers
 let draggingMember = { sourceIdx: null, squadIdx: null };
@@ -249,8 +453,25 @@ function onMemberDragStart(e) {
 function onMemberDrop(e) {
     e.preventDefault();
     const destIdx = parseInt(e.currentTarget.dataset.index, 10);
-    const sidx = draggingMember.squadIdx;
-    if (sidx != null && destIdx != null && draggingMember.sourceIdx != null && sidx === parseInt(e.currentTarget.closest('.drop-target').dataset.index, 10)) {
+    const sidx = parseInt(e.currentTarget.closest('.drop-target').dataset.index, 10);
+
+    // Check for unit drag
+    let payload;
+    try {
+        payload = JSON.parse(e.dataTransfer.getData('text/plain'));
+    } catch (_) {}
+
+    if (payload && payload.type === 'unit') {
+        // Insert unit at destIdx
+        const unit = state.units[parseInt(payload.index, 10)];
+        const entry = Object.assign({ count: 1 }, unit);
+        state.squads[sidx].members.splice(destIdx, 0, entry);
+        save(); renderMenuList(); openDetail('squad', sidx);
+        return;
+    }
+
+    // Otherwise, handle member reorder
+    if (sidx != null && destIdx != null && draggingMember.sourceIdx != null && sidx === draggingMember.squadIdx) {
         const arr = state.squads[sidx].members;
         const item = arr.splice(draggingMember.sourceIdx, 1)[0];
         arr.splice(destIdx, 0, item);
@@ -356,5 +577,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     document.querySelectorAll('.menu-section').forEach(sec => {
         const h3 = sec.querySelector('h3'); if (!h3) return; h3.addEventListener('click', () => { toggleSection(sec.dataset.section); });
+    });
+
+    // 添加保存快捷键 Ctrl+S
+    document.addEventListener('keydown', (e) => {
+        if (e.ctrlKey && e.key === 's') {
+            e.preventDefault();
+            save();
+        }
     });
 });

@@ -178,13 +178,54 @@ button {
 /* inline quantity input */
 .member-count {
     background: transparent;
-    border: 1px solid #333;
-    color: #e6e6e6;
+}
+
+/* script action columns */
+.actions-area {
+    display: flex;
+    gap: 12px;
+}
+.actions-col {
+    flex: 1;
+    padding: 8px;
+    background: var(--card);
+    border: 1px solid #222;
     border-radius: 4px;
-    text-align: center;
-    padding: 2px 4px;
-    width: 60px; /* support 4 digits */
-    -moz-appearance: textfield;
+    max-height: 400px;
+    overflow: auto;
+}
+.action-item, .system-item {
+    padding: 6px;
+    border: 1px solid #444;
+    border-radius: 4px;
+    margin-bottom: 4px;
+    cursor: move;
+    background: #1b1b1b;
+}
+.system-item:hover {
+    background: #252525;
+}
+.system-item.dragging, .action-item.dragging {
+    opacity: 0.4;
+}
+.action-item.drag-over, .system-item.drag-over {
+    border: 1px dashed var(--accent);
+}
+
+/* params editor inside action items */
+.params-editor {
+    background: #1a1a1a;
+    padding: 6px;
+    border: 1px solid #333;
+    margin-top: 4px;
+}
+.params-editor div {
+    margin-bottom: 4px;
+}
+
+.actions-list.drag-over {
+    border: 1px dashed var(--accent);
+}
 }
 .member-count::-webkit-outer-spin-button,
 .member-count::-webkit-inner-spin-button {
