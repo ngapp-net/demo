@@ -23,8 +23,7 @@ function renderMenuList() {
     const ulUnits = el('units-list'); ulUnits.innerHTML = '';
     state.units.forEach((u, i) => {
         const li = document.createElement('li'); li.className = 'item'; li.textContent = `${u.name} (${u.reg})`;
-        li.draggable = true; li.dataset.type = 'unit'; li.dataset.index = i;
-        li.addEventListener('click', () => { setActiveMenu('unit', i); openDetail('unit', i); }); li.addEventListener('dragstart', onDragStart);
+        li.addEventListener('click', () => { setActiveMenu('unit', i); openDetail('unit', i); });
         ulUnits.appendChild(li);
     });
 
@@ -35,7 +34,7 @@ function renderMenuList() {
 
     const ulSquads = el('squads-list'); ulSquads.innerHTML = '';
     state.squads.forEach((q, i) => {
-        const li = document.createElement('li'); li.className = 'item'; li.textContent = q.name; li.dataset.type = 'squad'; li.dataset.index = i; li.draggable = true; li.addEventListener('click', () => { setActiveMenu('squad', i); openDetail('squad', i); }); li.addEventListener('dragstart', onDragStart); ulSquads.appendChild(li);
+        const li = document.createElement('li'); li.className = 'item'; li.textContent = q.name; li.dataset.type = 'squad'; li.dataset.index = i; li.addEventListener('click', () => { setActiveMenu('squad', i); openDetail('squad', i); }); ulSquads.appendChild(li);
     });
 
     const ulConfigs = el('configs-list'); ulConfigs.innerHTML = '';
@@ -134,7 +133,10 @@ function renderScriptDetail(root, i) {
     customCol.appendChild(customList);
     // make whole column a drop target too (helps when list is empty or dragging over padding)
     customCol.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+    customCol.addEventListener('dragenter', e => { e.preventDefault(); customCol.classList.add('drag-over'); });
+    customCol.addEventListener('dragleave', e => { customCol.classList.remove('drag-over'); });
     customCol.addEventListener('drop', (e) => {
+        customCol.classList.remove('drag-over');
         // only handle if dropped directly on the column (not bubbled from inner list)
         if (e.target === customCol) {
             onActionDrop(e);
@@ -144,25 +146,45 @@ function renderScriptDetail(root, i) {
 
     const systemCol = document.createElement('div'); systemCol.className = 'actions-col system-col';
     systemCol.innerHTML = '<h4>系统行为</h4>';
+
+    // 添加搜索框
+    const searchDiv = document.createElement('div');
+    searchDiv.className = 'system-search-container';
+    const searchInput = document.createElement('input');
+    searchInput.type = 'text';
+    searchInput.placeholder = '搜索系统行为...';
+    searchInput.className = 'system-search-input';
+    searchDiv.appendChild(searchInput);
+
     const systemList = document.createElement('div'); systemList.className = 'system-list';
+    systemList.id = 'system-actions-list'; // 添加ID方便后续操作
     (window.systemActions || []).forEach((sa, si) => {
         const it = createSystemActionItem(sa, si);
         systemList.appendChild(it);
     });
+
+    systemCol.appendChild(searchDiv);
     systemCol.appendChild(systemList);
+
+    // 添加搜索事件监听器
+    searchInput.addEventListener('input', (e) => {
+        const searchTerm = e.target.value.toLowerCase();
+        const systemItems = systemList.querySelectorAll('.system-item');
+        systemItems.forEach(item => {
+            const text = item.textContent.toLowerCase();
+            if (text.includes(searchTerm)) {
+                item.style.display = '';
+            } else {
+                item.style.display = 'none';
+            }
+        });
+    });
+
+    // 确保系统行为列也能接收拖拽事件
+    systemCol.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
     actionsArea.appendChild(systemCol);
 
     card.appendChild(actionsArea);
-
-    const addAct = document.createElement('button'); addAct.textContent = '添加行为';
-    addAct.addEventListener('click', () => {
-        const aid = prompt('行为ID'); if (!aid) return;
-        const atype = prompt('行为类型');
-        s.actions = s.actions || [];
-        s.actions.push({ id: aid, type: atype, params: {} });
-        save(); renderMenuList(); openDetail('script', i);
-    });
-    card.appendChild(addAct);
 
     const saveBtn = document.createElement('button'); saveBtn.textContent = '保存'; saveBtn.style.marginTop = '10px'; saveBtn.addEventListener('click', () => { s.id = idInput.value; s.name = nameInput.value; save(); renderMenuList(); openDetail('script', i); });
     const delBtn = document.createElement('button'); delBtn.textContent = '删除'; delBtn.style.marginLeft = '8px'; delBtn.style.color = 'red'; delBtn.addEventListener('click', () => { if (confirm('删除该脚本？')) { state.scripts.splice(i, 1); save(); renderMenuList(); el('workspace-content').innerHTML = '<p>已删除</p>'; } });
@@ -176,10 +198,22 @@ function createActionItem(action, idx, scriptIdx) {
     row.draggable = true;
     row.dataset.type = 'action';
     row.dataset.index = idx;
+    row.dataset.scriptIdx = scriptIdx;
+    // 使用新的拖拽开始事件
     row.addEventListener('dragstart', onActionDragStart);
     row.addEventListener('dragend', e => e.target.classList.remove('dragging'));
-    row.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; row.classList.add('drag-over'); });
-    row.addEventListener('dragleave', e => row.classList.remove('drag-over'));
+    // 为每个action item添加拖拽经过和离开事件
+    row.addEventListener('dragover', e => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+    });
+    row.addEventListener('dragenter', e => {
+        e.preventDefault();
+        e.target.classList.add('drag-over');
+    });
+    row.addEventListener('dragleave', e => {
+        e.target.classList.remove('drag-over');
+    });
     row.addEventListener('drop', onActionDrop);
     // delete button first
     const delBtn = document.createElement('button');
@@ -218,7 +252,8 @@ function createSystemActionItem(sa, idx) {
     row.dataset.type = 'system-action';
     row.dataset.index = idx;
     row.addEventListener('dragstart', onDragStart);
-    // no drop or order on right side
+    // 添加鼠标悬停效果提示可拖拽
+    row.title = '拖拽到左侧行为列表中';
     row.textContent = sa.name;
     return row;
 }
@@ -261,31 +296,53 @@ function onActionDragStart(e) {
     const el = e.target;
     draggingAction.sourceIdx = parseInt(el.dataset.index, 10);
     el.classList.add('dragging');
+
+    // 设置拖拽数据，包括当前拖拽的是自定义行为还是系统行为
+    const scriptIdx = parseInt(el.closest('.actions-list')?.dataset.index, 10);
+    const payload = {
+        type: 'action',
+        index: parseInt(el.dataset.index, 10),
+        scriptIdx: scriptIdx,
+        isCustomAction: true
+    };
+    e.dataTransfer.setData('text/plain', JSON.stringify(payload));
 }
+
 function onActionDrop(e) {
     e.preventDefault();
     e.stopPropagation(); // avoid bubbling triggering other listeners
-    const isList = e.currentTarget.classList.contains('actions-list');
-    // find script index either from list or from column wrapper
+
+    // 获取目标元素，判断是拖拽到哪个位置
+    let targetElement = e.target;
+    let destIdx = -1;
+    let scriptIdx = -1;
+
+    // 查找最近的脚本容器
     const scriptElem = e.currentTarget.closest('.actions-list, .actions-col');
-    const scriptIdx = scriptElem ? parseInt(scriptElem.dataset.index, 10) : NaN;
-    let destIdx;
-    if (isList) {
-        // drop directly onto an existing item; decide before/after based on pointer
-        const idxVal = parseInt(e.currentTarget.dataset.index, 10);
-        const rect = e.currentTarget.getBoundingClientRect();
-        const halfway = rect.top + rect.height / 2;
-        destIdx = idxVal + (e.clientY > halfway ? 1 : 0);
+    scriptIdx = scriptElem ? parseInt(scriptElem.dataset.index, 10) : NaN;
+
+    // 如果目标元素是action-item，我们需要确定插入位置
+    if (targetElement.classList.contains('action-item')) {
+        const targetIdx = parseInt(targetElement.dataset.index, 10);
+        // 根据鼠标位置决定是在目标元素之前还是之后插入
+        const rect = targetElement.getBoundingClientRect();
+        const isAboveHalf = e.clientY < rect.top + rect.height / 2;
+        destIdx = isAboveHalf ? targetIdx : targetIdx + 1;
     } else {
-        // dropped on container (column or empty space) -> append
-        destIdx = state.scripts[scriptIdx].actions ? state.scripts[scriptIdx].actions.length : 0;
+        // 如果是拖拽到列表空白处，则插入到末尾
+        destIdx = state.scripts[scriptIdx]?.actions ? state.scripts[scriptIdx].actions.length : 0;
     }
+
     // debug info
-    console.log('onActionDrop', { scriptIdx, destIdx, isList, target: e.target });
+    console.log('onActionDrop', { scriptIdx, destIdx, target: e.target });
+
     // handle system action insertion
     let payload;
-    try { payload = JSON.parse(e.dataTransfer.getData('text/plain')); } catch (_) {}
+    try {
+        payload = JSON.parse(e.dataTransfer.getData('text/plain'));
+    } catch (_) { }
     if (payload) console.log('drop payload', payload);
+
     // ensure we have a valid script index and script object
     if (!isNaN(scriptIdx) && state.scripts[scriptIdx]) {
         if (payload && payload.type === 'system-action') {
@@ -294,17 +351,54 @@ function onActionDrop(e) {
                 const newAct = { id: sa.id, type: sa.name, params: {} };
                 if (sa.params) sa.params.forEach(p => { newAct.params[p.key] = ''; });
                 state.scripts[scriptIdx].actions = state.scripts[scriptIdx].actions || [];
+
+                // 插入到指定位置
                 state.scripts[scriptIdx].actions.splice(destIdx, 0, newAct);
                 save(); renderMenuList(); openDetail('script', scriptIdx);
             }
             return;
         }
-        // reorder existing action
-        if (destIdx != null && draggingAction.sourceIdx != null) {
+
+        // handle moving/reordering existing action
+        if (payload && payload.type === 'action' && payload.isCustomAction) {
+            const sourceScriptIdx = payload.scriptIdx;
+            const sourceIdx = payload.index;
+
+            // 移动到不同脚本或同一脚本内的新位置
+            if (sourceScriptIdx === scriptIdx) {
+                // 同一脚本内移动
+                const arr = state.scripts[scriptIdx].actions;
+                if (arr && sourceIdx < arr.length) {
+                    const item = arr.splice(sourceIdx, 1)[0];
+                    // 如果源索引小于目标索引，我们需要调整目标索引，因为已经移除了一个元素
+                    const adjustedDestIdx = sourceIdx < destIdx ? destIdx - 1 : destIdx;
+                    arr.splice(adjustedDestIdx, 0, item);
+                    save(); renderMenuList(); openDetail('script', scriptIdx);
+                }
+            } else {
+                // 跨脚本移动
+                if (state.scripts[sourceScriptIdx]?.actions && sourceIdx < state.scripts[sourceScriptIdx].actions.length) {
+                    const item = state.scripts[sourceScriptIdx].actions.splice(sourceIdx, 1)[0];
+                    state.scripts[scriptIdx].actions = state.scripts[scriptIdx].actions || [];
+                    state.scripts[scriptIdx].actions.splice(destIdx, 0, item);
+                    save();
+                    // 重新渲染两个脚本视图
+                    renderMenuList();
+                    openDetail('script', scriptIdx);
+                }
+            }
+            return;
+        }
+
+        // 旧的处理逻辑作为后备
+        if (destIdx !== -1 && draggingAction.sourceIdx != null) {
             const arr = state.scripts[scriptIdx].actions;
-            const item = arr.splice(draggingAction.sourceIdx, 1)[0];
-            arr.splice(destIdx, 0, item);
-            save(); renderMenuList(); openDetail('script', scriptIdx);
+            if (arr && draggingAction.sourceIdx < arr.length) {
+                const item = arr.splice(draggingAction.sourceIdx, 1)[0];
+                const adjustedDestIdx = draggingAction.sourceIdx < destIdx ? destIdx - 1 : destIdx;
+                arr.splice(adjustedDestIdx, 0, item);
+                save(); renderMenuList(); openDetail('script', scriptIdx);
+            }
         }
     } else {
         console.warn('drop ignored: invalid scriptIdx', scriptIdx);
@@ -412,21 +506,107 @@ function renderConfigDetail(root, i) {
     const startInput = document.createElement('input'); startInput.type = 'number'; startInput.value = c.start || 0; startInput.addEventListener('input', () => { c.start = parseInt(startInput.value || 0, 10); save(); });
     const endInput = document.createElement('input'); endInput.type = 'number'; endInput.value = c.end || 0; endInput.addEventListener('input', () => { c.end = parseInt(endInput.value || 0, 10); save(); });
     const intervalInput = document.createElement('input'); intervalInput.type = 'number'; intervalInput.value = c.interval || 30; intervalInput.addEventListener('input', () => { c.interval = parseInt(intervalInput.value || 0, 10); save(); });
-    card.appendChild(inputRow('配置名称', nameInput)); card.appendChild(inputRow('触发条件', triggerSel)); card.appendChild(inputRow('开始时间(秒)', startInput)); card.appendChild(inputRow('结束时间(秒)', endInput)); card.appendChild(inputRow('间隔时间(秒)', intervalInput));
-    card.appendChild(document.createElement('h4')).textContent = '小队列表 (可拖拽小队到下方)';
+    card.appendChild(inputRow('配置名称', nameInput)); card.appendChild(inputRow('触发条件', triggerSel)); card.appendChild(inputRow('开始时间 (秒)', startInput)); card.appendChild(inputRow('结束时间 (秒)', endInput)); card.appendChild(inputRow('间隔时间 (秒)', intervalInput));
+        
+    // 双栏布局：左侧已添加小队，右侧作战小队列表
+    card.appendChild(document.createElement('h4')).textContent = '小队配置 (从右侧拖拽作战小队到左侧)';
+    const squadsArea = document.createElement('div'); squadsArea.className = 'config-squads-area';
+        
+    // 左侧：已添加的小队（可删除、可排序）
+    const selectedCol = document.createElement('div'); selectedCol.className = 'selected-squads-col';
+    selectedCol.innerHTML = '<div class="small">已添加小队</div>';
     const target = document.createElement('div'); target.className = 'drop-target'; target.dataset.type = 'config-squads'; target.dataset.index = i; target.addEventListener('dragover', e => e.preventDefault()); target.addEventListener('drop', onDropToConfig);
-    (c.squads || []).forEach(si => { const s = state.squads[si]; if (s) { const it = document.createElement('div'); it.className = 'item'; it.textContent = s.name; target.appendChild(it); } });
-    card.appendChild(target);
+    (c.squads || []).forEach((si, idx) => {
+        const s = state.squads[si];
+        if (s) {
+            const it = document.createElement('div');
+            it.className = 'item squad-item';
+            it.draggable = true;
+            it.dataset.type = 'config-squad';
+            it.dataset.index = idx;
+            it.dataset.configIdx = i;
+            
+            // 删除按钮放前面
+            const delBtn = document.createElement('button');
+            delBtn.textContent = '×';
+            delBtn.style.marginRight = '8px';
+            delBtn.style.fontSize = '12px';
+            delBtn.style.color = 'red';
+            delBtn.addEventListener('click', () => {
+                c.squads.splice(idx, 1);
+                save();
+                renderMenuList();
+                openDetail('config', i);
+            });
+            it.appendChild(delBtn);
+            
+            // 小队名称
+            const nameSpan = document.createElement('span');
+            nameSpan.textContent = s.name;
+            nameSpan.style.flex = '1';
+            it.appendChild(nameSpan);
+            
+            // 拖拽事件
+            it.addEventListener('dragstart', onConfigSquadDragStart);
+            it.addEventListener('dragend', e => e.target.classList.remove('dragging'));
+            it.addEventListener('dragover', onConfigSquadDragOver);
+            it.addEventListener('dragenter', e => { e.preventDefault(); e.target.classList.add('drag-over'); });
+            it.addEventListener('dragleave', e => e.target.classList.remove('drag-over'));
+            it.addEventListener('drop', onConfigSquadDrop);
+            
+            target.appendChild(it);
+        }
+    });
+    selectedCol.appendChild(target);
+        
+    // 右侧：作战小队列表（带搜索）
+    const availableCol = document.createElement('div'); availableCol.className = 'available-squads-col';
+    availableCol.innerHTML = '<div class="small">作战小队列表 (拖拽到左侧)</div>';
+    const search = document.createElement('input');
+    search.type = 'text';
+    search.placeholder = '搜索作战小队...';
+    search.className = 'squad-search-input';
+    availableCol.appendChild(search);
+        
+    const squadsPalette = document.createElement('div');
+    squadsPalette.className = 'squads-palette';
+        
+    function renderSquadsPalette(filter) {
+        squadsPalette.innerHTML = '';
+        const q = (filter || '').toLowerCase().trim();
+        state.squads.forEach((s, si) => {
+            if (q) {
+                const nm = (s.name || '').toLowerCase();
+                if (!nm.includes(q)) return;
+            }
+            const sel = document.createElement('div');
+            sel.className = 'squad-option-item';
+            sel.textContent = s.name;
+            sel.draggable = true;
+            sel.dataset.type = 'squad';
+            sel.dataset.index = si;
+            sel.addEventListener('dragstart', onDragStart);
+            squadsPalette.appendChild(sel);
+        });
+    }
+        
+    search.addEventListener('input', (e) => renderSquadsPalette(e.target.value));
+    renderSquadsPalette();
+    availableCol.appendChild(squadsPalette);
+        
+    squadsArea.appendChild(selectedCol);
+    squadsArea.appendChild(availableCol);
+    card.appendChild(squadsArea);
     const saveBtn = document.createElement('button'); saveBtn.textContent = '保存'; saveBtn.style.marginTop = '10px'; saveBtn.addEventListener('click', () => { c.name = nameInput.value; c.trigger = triggerSel.value; c.start = parseInt(startInput.value || 0, 10); c.end = parseInt(endInput.value || 0, 10); c.interval = parseInt(intervalInput.value || 0, 10); save(); renderMenuList(); openDetail('config', i); });
     const delBtn = document.createElement('button'); delBtn.textContent = '删除'; delBtn.style.marginLeft = '8px'; delBtn.style.color = 'red'; delBtn.addEventListener('click', () => { if (confirm('删除该配置？')) { state.configs.splice(i, 1); save(); renderMenuList(); el('workspace-content').innerHTML = '<p>已删除</p>'; } });
-    const addSquadBtn = document.createElement('button'); addSquadBtn.textContent = '快速添加现有小队'; addSquadBtn.style.marginLeft = '8px'; addSquadBtn.addEventListener('click', () => { const idx = prompt('输入小队索引(从0开始)'); const ni = parseInt(idx, 10); if (!isNaN(ni) && state.squads[ni]) { c.squads = c.squads || []; c.squads.push(ni); save(); renderMenuList(); openDetail('config', i); } });
-    card.appendChild(saveBtn); card.appendChild(delBtn); card.appendChild(addSquadBtn); root.appendChild(card);
+    card.appendChild(saveBtn); card.appendChild(delBtn); root.appendChild(card);
 }
 
-function onDragStart(e) { const t = e.target; const payload = { type: t.dataset.type, index: t.dataset.index };
+function onDragStart(e) {
+    const t = e.target; const payload = { type: t.dataset.type, index: t.dataset.index };
     e.dataTransfer.setData('text/plain', JSON.stringify(payload));
     // allow copying/moving
-    e.dataTransfer.effectAllowed = 'copyMove';
+    e.dataTransfer.effectAllowed = 'copy';
     console.log('dragstart', payload);
 }
 
@@ -459,7 +639,7 @@ function onMemberDrop(e) {
     let payload;
     try {
         payload = JSON.parse(e.dataTransfer.getData('text/plain'));
-    } catch (_) {}
+    } catch (_) { }
 
     if (payload && payload.type === 'unit') {
         // Insert unit at destIdx
@@ -493,6 +673,70 @@ function onDropToSquad(e) {
         state.squads[squadIndex].members = state.squads[squadIndex].members || [];
         state.squads[squadIndex].members.push(entry);
         save(); renderMenuList(); openDetail('squad', squadIndex);
+    }
+}
+
+// config squads drag reorder helpers
+let draggingConfigSquad = { sourceIdx: null, configIdx: null };
+
+function onConfigSquadDragStart(e) {
+    const el = e.target;
+    draggingConfigSquad.sourceIdx = parseInt(el.dataset.index, 10);
+    draggingConfigSquad.configIdx = parseInt(el.dataset.configIdx, 10);
+    el.classList.add('dragging');
+    
+    const payload = {
+        type: 'config-squad',
+        index: parseInt(el.dataset.index, 10),
+        configIdx: parseInt(el.dataset.configIdx, 10)
+    };
+    e.dataTransfer.setData('text/plain', JSON.stringify(payload));
+    e.dataTransfer.effectAllowed = 'move';
+}
+
+function onConfigSquadDragOver(e) {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+}
+
+function onConfigSquadDrop(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    const targetEl = e.target.closest('.squad-item');
+    if (!targetEl) return;
+    
+    const destIdx = parseInt(targetEl.dataset.index, 10);
+    const configIdx = parseInt(targetEl.dataset.configIdx, 10);
+    
+    // Check for external squad drag (from right panel)
+    let payload;
+    try {
+        payload = JSON.parse(e.dataTransfer.getData('text/plain'));
+    } catch (_) { }
+    
+    if (payload && payload.type === 'squad' && payload.configIdx == null) {
+        // Insert new squad at destIdx
+        const squadIdx = parseInt(payload.index, 10);
+        const cfg = state.configs[configIdx];
+        cfg.squads = cfg.squads || [];
+        cfg.squads.splice(destIdx, 0, squadIdx);
+        save(); renderMenuList(); openDetail('config', configIdx);
+        return;
+    }
+    
+    // Handle reorder within same config
+    if (payload && payload.type === 'config-squad' && draggingConfigSquad.sourceIdx != null) {
+        const srcIdx = draggingConfigSquad.sourceIdx;
+        const cfgIdx = draggingConfigSquad.configIdx;
+        
+        if (cfgIdx === configIdx && srcIdx !== destIdx) {
+            const arr = state.configs[cfgIdx].squads;
+            const item = arr.splice(srcIdx, 1)[0];
+            const adjustedDestIdx = srcIdx < destIdx ? destIdx - 1 : destIdx;
+            arr.splice(adjustedDestIdx, 0, item);
+            save(); renderMenuList(); openDetail('config', configIdx);
+        }
     }
 }
 
