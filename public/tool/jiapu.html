@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>家谱制作工具</title>
+    <link rel="shortcut icon" href="../images/icon/jiapu.png" type="image/png">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background-color: #000;
+            color: #fff;
+            overflow: hidden;
+        }
+
+        .container {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            height: 60px;
+            background-color: #111;
+            border-bottom: 1px solid #333;
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            justify-content: space-between;
+        }
+
+        .header h1 {
+            font-size: 20px;
+            font-weight: normal;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            background-color: #333;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .btn:hover {
+            background-color: #444;
+        }
+
+        .search-box {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .search-input {
+            padding: 8px 12px;
+            background-color: #222;
+            color: #fff;
+            border: 1px solid #444;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #555;
+        }
+
+        .main {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tree-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            transform-origin: center;
+        }
+
+        .tree {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .node {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0 20px;
+            padding: 10px;
+            background-color: #111;
+        }
+
+        .node-content {
+            margin: 0px 10px;
+            padding: 10px;
+            height: 80px;
+            background-color: #222;
+            border: 1px solid #444;
+            border-radius: 4px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            writing-mode: vertical-rl;
+            text-orientation: upright;
+            font-size: 14px;
+            user-select: none;
+            letter-spacing: 4px;
+        }
+
+        .node-content:hover {
+            background-color: #333;
+            border-color: #555;
+        }
+
+        .node-content.editing {
+            background-color: #2a2a2a;
+            border-color: #666;
+        }
+
+        .node-content input {
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            border: none;
+            color: #fff;
+            text-align: center;
+            writing-mode: vertical-rl;
+            text-orientation: upright;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .node-children {
+            display: flex;
+            justify-content: center;
+            margin-top: 40px;
+            position: relative;
+        }
+
+        .node-children::before {
+            content: '';
+            position: absolute;
+            top: -40px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 2px;
+            height: 20px;
+            background-color: #444;
+        }
+
+        .node-child {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .node-child::before {
+            content: '';
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 2px;
+            height: 20px;
+            background-color: #444;
+        }
+
+        .node-child::after {
+            content: '';
+            position: absolute;
+            top: -20px;
+            left: 0;
+            right: 0px;
+            height: 2px;
+            background-color: #444;
+        }
+
+        .node-child:first-child::after {
+            content: '';
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            right: 0px;
+            height: 2px;
+            background-color: #444;
+        }
+
+        .node-child:only-child::after {
+            content: '';
+            position: absolute;
+            display: none;
+        }
+
+
+        .node-child:last-child::after {
+            content: '';
+            position: absolute;
+            top: -20px;
+            left: 0;
+            right: 50%;
+            height: 2px;
+            background-color: #444;
+        }
+
+        .context-menu {
+            position: fixed;
+            background-color: #222;
+            border: 1px solid #444;
+            border-radius: 4px;
+            padding: 2px;
+            z-index: 1000;
+            display: none;
+        }
+
+        .context-menu-item {
+            padding: 8px 16px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .context-menu-item:hover {
+            background-color: #333;
+        }
+
+        .context-menu-item.separator {
+            height: 1px;
+            background-color: #444;
+            margin: 4px 0;
+            padding: 0;
+            cursor: default;
+        }
+
+        .context-menu-item.separator:hover {
+            background-color: #444;
+        }
+
+        .export-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            display: none;
+        }
+
+        .modal-content {
+            background-color: #111;
+            border: 1px solid #333;
+            border-radius: 4px;
+            padding: 20px;
+            width: 80%;
+            max-width: 600px;
+            max-height: 80%;
+            overflow: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h2 {
+            font-size: 18px;
+            font-weight: normal;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: #fff;
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        .modal-body {
+            margin-bottom: 20px;
+        }
+
+        .export-textarea {
+            width: 100%;
+            height: 300px;
+            background-color: #222;
+            color: #fff;
+            border: 1px solid #444;
+            border-radius: 4px;
+            padding: 12px;
+            font-size: 14px;
+            resize: none;
+        }
+
+        .export-textarea:focus {
+            outline: none;
+            border-color: #555;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .found-node {
+            color: #000 !important;
+            background-color: #FFFFFF !important;
+            border-color: #666 !important;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(100, 100, 100, 0.4);
+            }
+
+            70% {
+                box-shadow: 0 0 0 10px rgba(100, 100, 100, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(100, 100, 100, 0);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>家谱制作工具</h1>
+            <div class="controls">
+                <div class="search-box">
+                    <input type="text" class="search-input" placeholder="搜索名字..." id="searchInput">
+                    <button class="btn" id="searchBtn">搜索</button>
+                </div>
+                <button class="btn" id="importBtn">导入配置</button>
+                <button class="btn" id="exportBtn">导出配置</button>
+                <button class="btn" id="generateBtn">下载家谱图片</button>
+                <button class="btn" id="donateBtn">捐助</button>
+            </div>
+        </div>
+        <div class="main">
+            <div class="tree-container" id="treeContainer">
+                <div class="tree" id="tree">
+                    <!-- 树状结构将通过JavaScript生成 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 右键菜单 -->
+    <div class="context-menu" id="contextMenu">
+        <div class="context-menu-item" data-action="toggleCollapse">折叠/展开</div>
+        <div class="context-menu-item" data-action="addChild">添加儿子</div>
+        <div class="context-menu-item" data-action="insertBefore">添加哥哥</div>
+        <div class="context-menu-item" data-action="insertAfter">添加弟弟</div>
+        <div class="context-menu-item" data-action="addParent">新增父亲</div>
+        <div class="context-menu-item" data-action="deleteNode">删除节点</div>
+    </div>
+
+    <script src="../plugin/html2canvas.min.js"></script>
+    <script>
+        // 全局变量
+        let treeData = {
+            name: "祖先",
+            children: [
+                {
+                    name: "父亲",
+                    children: [
+                        {
+                            name: "我",
+                            children: [
+                                {
+                                    name: "儿子"
+                                },
+                                {
+                                    name: "女儿"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    name: "叔叔",
+                    children: [
+                        {
+                            name: "堂弟"
+                        }
+                    ]
+                }
+            ]
+        };
+
+        let scale = 1;
+        let offsetX = 0;
+        let offsetY = 0;
+        let isDragging = false;
+        let startX = 0;
+        let startY = 0;
+        let selectedNode = null;
+        let selectedNodeElement = null;
+
+        // DOM元素
+        const treeContainer = document.getElementById('treeContainer');
+        const tree = document.getElementById('tree');
+        const contextMenu = document.getElementById('contextMenu');
+        const exportTextarea = document.getElementById('exportTextarea');
+        const importTextarea = document.getElementById('importTextarea');
+        const searchInput = document.getElementById('searchInput');
+        const searchBtn = document.getElementById('searchBtn');
+
+        // 保存数据到 localStorage
+        function saveToLocalStorage() {
+            try {
+                localStorage.setItem('familyTreeData', JSON.stringify(treeData));
+                // 可以添加一个保存成功的提示
+                console.log('数据已保存到本地存储');
+            } catch (error) {
+                console.error('保存数据失败:', error);
+            }
+        }
+
+        // 从 localStorage 加载数据
+        function loadFromLocalStorage() {
+            try {
+                const savedData = localStorage.getItem('familyTreeData');
+                if (savedData) {
+                    treeData = JSON.parse(savedData);
+                    console.log('已从本地存储加载数据');
+                }
+            } catch (error) {
+                console.error('加载数据失败:', error);
+            }
+        }
+
+        // 初始化
+        function init() {
+            loadFromLocalStorage();
+            renderTree(treeData);
+            bindEvents();
+        }
+
+        // 渲染树状结构
+        function renderTree(data, container = tree) {
+            container.innerHTML = '';
+            const nodeElement = createNode(data);
+            container.appendChild(nodeElement);
+        }
+
+        // 创建节点元素
+        function createNode(data) {
+            const nodeDiv = document.createElement('div');
+            nodeDiv.className = 'node';
+            nodeDiv.dataset.data = JSON.stringify(data);
+
+            // 创建节点内容
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'node-content';
+            contentDiv.textContent = data.name;
+
+            // 点击编辑
+            contentDiv.addEventListener('click', (e) => {
+                e.stopPropagation();
+                editNode(contentDiv, data);
+            });
+
+            // 右键菜单
+            contentDiv.addEventListener('contextmenu', (e) => {
+                e.preventDefault();
+                selectedNode = data;
+                selectedNodeElement = nodeDiv;
+                showContextMenu(e.clientX, e.clientY);
+            });
+
+            nodeDiv.appendChild(contentDiv);
+
+            // 创建子节点
+            if (data.children && data.children.length > 0) {
+                const childrenDiv = document.createElement('div');
+                childrenDiv.className = 'node-children';
+
+                data.children.forEach(child => {
+                    const childNode = createNode(child);
+                    childNode.className = 'node-child';
+                    childrenDiv.appendChild(childNode);
+                });
+
+                nodeDiv.appendChild(childrenDiv);
+            }
+
+            return nodeDiv;
+        }
+
+        // 编辑节点
+        function editNode(element, data) {
+            if (element.classList.contains('editing')) {
+                return;
+            }
+            const currentText = data.name;
+            element.className = 'node-content editing';
+            element.innerHTML = `<input type="text" value="${currentText}" id="editInput">`;
+
+            const input = document.getElementById('editInput');
+            input.focus();
+            input.select();
+
+            input.addEventListener('blur', () => {
+                const newText = input.value.trim() || currentText;
+                data.name = newText;
+                element.className = 'node-content';
+                element.textContent = newText;
+            });
+
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    input.blur();
+                } else if (e.key === 'Escape') {
+                    element.className = 'node-content';
+                    element.textContent = currentText;
+                }
+            });
+        }
+
+        // 切换子节点显示/隐藏
+        function toggleChildren(childrenDiv) {
+            if (childrenDiv.style.display === 'none') {
+                childrenDiv.style.display = 'flex';
+            } else {
+                childrenDiv.style.display = 'none';
+            }
+        }
+
+        // 切换节点折叠状态
+        function toggleNodeCollapse() {
+            if (!selectedNodeElement) return;
+
+            const childrenDiv = selectedNodeElement.querySelector('.node-children');
+            if (childrenDiv) {
+                toggleChildren(childrenDiv);
+            }
+            hideContextMenu();
+        }
+
+        // 显示右键菜单
+        function showContextMenu(x, y) {
+            contextMenu.style.display = 'block';
+            contextMenu.style.left = `${x}px`;
+            contextMenu.style.top = `${y}px`;
+        }
+
+        // 隐藏右键菜单
+        function hideContextMenu() {
+            contextMenu.style.display = 'none';
+        }
+
+        // 添加子节点
+        function addChildNode() {
+            if (!selectedNode) return;
+
+            if (!selectedNode.children) {
+                selectedNode.children = [];
+            }
+
+            const newNode = {
+                name: "新节点"
+            };
+
+            selectedNode.children.push(newNode);
+            renderTree(treeData);
+            hideContextMenu();
+        }
+
+        // 删除节点
+        function deleteNode() {
+            if (!selectedNode) return;
+
+            // 找到父节点并删除当前节点
+            function findAndDelete(parent) {
+                if (parent.children) {
+                    const index = parent.children.findIndex(child => child === selectedNode);
+                    if (index !== -1) {
+                        parent.children.splice(index, 1);
+                        return true;
+                    }
+                    for (const child of parent.children) {
+                        if (findAndDelete(child)) {
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            }
+
+            findAndDelete(treeData);
+            renderTree(treeData);
+            hideContextMenu();
+        }
+
+        // 前面插入节点
+        function insertBeforeNode() {
+            if (!selectedNode) return;
+
+            // 找到父节点并在选中节点前插入新节点
+            function findAndInsertBefore(parent) {
+                if (parent.children) {
+                    const index = parent.children.findIndex(child => child === selectedNode);
+                    if (index !== -1) {
+                        const newNode = {
+                            name: "新节点"
+                        };
+                        parent.children.splice(index, 0, newNode);
+                        return true;
+                    }
+                    for (const child of parent.children) {
+                        if (findAndInsertBefore(child)) {
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            }
+
+            findAndInsertBefore(treeData);
+            renderTree(treeData);
+            hideContextMenu();
+        }
+
+        // 后面插入节点
+        function insertAfterNode() {
+            if (!selectedNode) return;
+
+            // 找到父节点并在选中节点后插入新节点
+            function findAndInsertAfter(parent) {
+                if (parent.children) {
+                    const index = parent.children.findIndex(child => child === selectedNode);
+                    if (index !== -1) {
+                        const newNode = {
+                            name: "新节点"
+                        };
+                        parent.children.splice(index + 1, 0, newNode);
+                        return true;
+                    }
+                    for (const child of parent.children) {
+                        if (findAndInsertAfter(child)) {
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            }
+
+            findAndInsertAfter(treeData);
+            renderTree(treeData);
+            hideContextMenu();
+        }
+
+        // 新增父节点
+        function addParentNode() {
+            if (!selectedNode) return;
+
+            // 找到父节点并在选中节点位置插入新的父节点
+            function findAndAddParent(parent) {
+                if (parent.children) {
+                    const index = parent.children.findIndex(child => child === selectedNode);
+                    if (index !== -1) {
+                        // 创建新的父节点
+                        const newParentNode = {
+                            name: "新父节点",
+                            children: [selectedNode]
+                        };
+                        // 替换原节点为新的父节点
+                        parent.children.splice(index, 1, newParentNode);
+                        return true;
+                    }
+                    for (const child of parent.children) {
+                        if (findAndAddParent(child)) {
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            }
+
+            // 特殊处理根节点
+            if (selectedNode === treeData) {
+                const newParentNode = {
+                    name: "新父节点",
+                    children: [treeData]
+                };
+                treeData = newParentNode;
+            } else {
+                findAndAddParent(treeData);
+            }
+
+            renderTree(treeData);
+            hideContextMenu();
+        }
+
+        // 导出配置,  使用web file system api 读取文件内容
+        function exportConfig() {
+            window.showSaveFilePicker({
+                suggestedName: '家谱.json',
+                types: [{
+                    description: 'JSON 文件',
+                    accept: {
+                        'application/json': ['.json']
+                    }
+                }]
+            }).then(async fileHandle => {
+                if (!fileHandle) return;
+                const file = await fileHandle.createWritable();
+                const jsonString = JSON.stringify(treeData, null, 2);
+                await file.write(jsonString);
+                await file.close();
+            });
+        }
+
+        // 导入配置, 使用web file system api 读取文件内容
+        function importConfig() {
+            window.showOpenFilePicker({
+                multiple: false,
+                types: [{
+                    description: 'JSON 文件',
+                    accept: {
+                        'application/json': ['.json']
+                    }
+                }]
+            }).then(async fileHandle => {
+                if (!fileHandle) return;
+                const file = await fileHandle[0].getFile();
+                treeData = JSON.parse(await file.text());
+                renderTree(treeData);
+            });
+
+        }
+
+        // 复制到剪贴板
+        function copyToClipboard() {
+            exportTextarea.select();
+            document.execCommand('copy');
+            alert('已复制到剪贴板');
+        }
+
+        // 搜索名字
+        function searchName() {
+            const searchTerm = searchInput.value.trim().toLowerCase();
+            // 清除之前的搜索结果
+            clearSearch();
+            if (!searchTerm) {
+                return;
+            }
+            var allNodes = document.querySelectorAll('.node-content');
+            allNodes.forEach(element => {
+                if (element.textContent.toLowerCase().includes(searchTerm)) {
+                    element.classList.add('found-node');
+                }
+            });
+        }
+
+        // 清除搜索结果
+        function clearSearch() {
+            document.querySelectorAll('.found-node').forEach(element => {
+                element.classList.remove('found-node');
+            });
+        }
+
+        // 生成家谱, 根据配置生成图片
+        async function generateFamilyTree() {
+
+            var treeContainer = document.getElementById('treeContainer');
+            var currentTransform = treeContainer.style.transform;
+            treeContainer.style.transform = 'scale(1)';
+
+            // 1. 获取要截图的 DOM 元素
+            const dom = document.getElementById('tree').children[0];
+
+            // 2. html2canvas 转换
+            const canvas = await html2canvas(dom, {
+                scale: 1, // 清晰度（2 倍高清）
+                useCORS: true, // 允许跨域图片
+                logging: false // 关闭日志
+            });
+            const imgUrl = canvas.toDataURL('image/png');
+            const a = document.createElement('a');
+            a.href = imgUrl;
+            a.download = '家谱.png';
+            a.click();
+            treeContainer.style.transform = currentTransform;
+        }
+
+        // 绑定事件
+        function bindEvents() {
+            // 右键菜单事件
+            document.addEventListener('click', hideContextMenu);
+
+            // 右键菜单项点击
+            document.querySelectorAll('.context-menu-item').forEach(item => {
+                item.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const action = item.dataset.action;
+                    if (action === 'toggleCollapse') {
+                        toggleNodeCollapse();
+                    } else if (action === 'addChild') {
+                        addChildNode();
+                    } else if (action === 'insertBefore') {
+                        insertBeforeNode();
+                    } else if (action === 'insertAfter') {
+                        insertAfterNode();
+                    } else if (action === 'addParent') {
+                        addParentNode();
+                    } else if (action === 'deleteNode') {
+                        deleteNode();
+                    }
+                });
+            });
+
+            // 导出按钮
+            document.getElementById('exportBtn').addEventListener('click', exportConfig);
+
+            // 导入按钮
+            document.getElementById('importBtn').addEventListener('click', importConfig);
+
+            // 搜索按钮
+            searchBtn.addEventListener('click', searchName);
+
+            // 搜索输入框回车
+            searchInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    searchName();
+                }
+            });
+
+            // 生成家谱按钮
+            document.getElementById('generateBtn').addEventListener('click', generateFamilyTree);
+
+            // 捐助按钮
+            document.getElementById('donateBtn').addEventListener('click', () => {
+                if (!customElements.get('ngapp-donate')) {
+                    var script = document.createElement('script');
+                    script.src = '../components/donate.js';
+                    document.head.appendChild(script);
+                }
+                var donateElement = document.createElement('ngapp-donate');
+                document.body.appendChild(donateElement);
+            });
+
+            // 鼠标滚轮缩放
+            treeContainer.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                const delta = e.deltaY > 0 ? 0.9 : 1.1;
+                scale = Math.max(0.1, Math.min(3, scale * delta));
+                updateTransform();
+            });
+
+            // 鼠标拖动平移
+            treeContainer.addEventListener('mousedown', (e) => {
+                if (e.button === 0) { // 左键
+                    isDragging = true;
+                    startX = e.clientX - offsetX;
+                    startY = e.clientY - offsetY;
+                }
+            });
+
+            document.addEventListener('mousemove', (e) => {
+                if (isDragging) {
+                    offsetX = e.clientX - startX;
+                    offsetY = e.clientY - startY;
+                    updateTransform();
+                }
+            });
+
+            document.addEventListener('mouseup', () => {
+                isDragging = false;
+            });
+
+            // 键盘事件监听 - Ctrl+S 保存
+            document.addEventListener('keydown', (e) => {
+                if (e.ctrlKey && e.key === 's') {
+                    e.preventDefault(); // 阻止默认保存行为
+                    saveToLocalStorage();
+                }
+            });
+        }
+
+        // 更新变换
+        function updateTransform() {
+            treeContainer.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${scale})`;
+        }
+
+        // 初始化
+        init();
+    </script>
+</body>
+
+</html>

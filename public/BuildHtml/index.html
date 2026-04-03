@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BuildHtml - 单文件生成器</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="terser.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <h1>BuildHtml</h1>
+        <p>将HTML页面外联的CSS、JS、图片等资源引用文件合并成一个文件</p>
+        
+        <div class="step">
+            <h2>步骤 1: 选择项目目录</h2>
+            <div class="file-upload-container">
+                <label for="directoryInput" class="file-upload-label">
+                    <span class="file-upload-icon">📁</span>
+                    <span class="file-upload-text">点击选择项目目录</span>
+                    <input type="file" id="directoryInput" webkitdirectory directory multiple class="file-upload-input">
+                </label>
+                <p id="directoryInfo">未选择目录</p>
+            </div>
+        </div>
+        
+        <div class="step">
+            <h2>步骤 2: 选择入口页面</h2>
+            <select id="entrySelect">
+                <option value="">请先选择项目目录</option>
+            </select>
+        </div>
+        
+        <div class="step">
+            <h2>步骤 3: 配置选项</h2>
+            <div class="options">
+                <div class="option-group">
+                    <h3>CSS代码</h3>
+                    <label><input type="checkbox" id="cssMinify" checked> 压缩</label>
+                </div>
+                
+                <div class="option-group">
+                    <h3>JS代码</h3>
+                    <label><input type="checkbox" id="jsMinify" checked> 压缩</label>
+                    <label><input type="checkbox" id="jsObfuscate"> 混淆</label>
+                </div>
+                
+                <div class="option-group">
+                    <h3>图片</h3>
+                    <label><input type="checkbox" id="imagesBase64" checked> 转base64</label>
+                </div>
+            </div>
+        </div>
+        
+        <div class="step">
+            <h2>步骤 4: 生成HTML文件</h2>
+            <button id="generateBtn">生成</button>
+            <div id="status"></div>
+        </div>
+    </div>
+    
+    <script src="script.js"></script>
+</body>
+</html>

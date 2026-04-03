@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理后台</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- SVG图标库 -->
+    <svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+        <!-- 仪表盘图标 -->
+        <symbol id="icon-dashboard" viewBox="0 0 24 24">
+            <path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/>
+        </symbol>
+        <!-- 用户图标 -->
+        <symbol id="icon-users" viewBox="0 0 24 24">
+            <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+        </symbol>
+        <!-- 盒子图标 -->
+        <symbol id="icon-box" viewBox="0 0 24 24">
+            <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 2h2v2h-2V5zm0 4h2v2h-2V9zm0 4h2v2h-2v-2z"/>
+        </symbol>
+        <!-- 向下箭头图标 -->
+        <symbol id="icon-chevron-down" viewBox="0 0 24 24">
+            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/>
+        </symbol>
+        <!-- 购物车图标 -->
+        <symbol id="icon-shopping-cart" viewBox="0 0 24 24">
+            <path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49c.08-.14.12-.31.12-.48 0-.55-.45-1-1-1H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/>
+        </symbol>
+        <!-- 设置图标 -->
+        <symbol id="icon-cog" viewBox="0 0 24 24">
+            <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L3.16 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.58 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+        </symbol>
+        <!-- 菜单图标 -->
+        <symbol id="icon-bars" viewBox="0 0 24 24">
+            <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/>
+        </symbol>
+        <!-- 美元符号图标 -->
+        <symbol id="icon-dollar" viewBox="0 0 24 24">
+            <path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/>
+        </symbol>
+        <!-- 筛选图标 -->
+        <symbol id="icon-filter" viewBox="0 0 24 24">
+            <path d="M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z"/>
+        </symbol>
+        <!-- 关闭图标 -->
+        <symbol id="icon-times" viewBox="0 0 24 24">
+            <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+        </symbol>
+        <!-- 上传图标 -->
+        <symbol id="icon-upload" viewBox="0 0 24 24">
+            <path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/>
+        </symbol>
+        <!-- 相机图标 -->
+        <symbol id="icon-camera" viewBox="0 0 24 24">
+            <path d="M9.4 10.5l4.77-8.26C13.47 2.09 12.75 2 12 2c-2.4 0-4.6.85-6.32 2.25l3.66 6.35.06-.1zM21.54 9c-.93 0-1.82-.2-2.62-.54l-3.38 5.86 3.66 6.35c1.72-1.4 2.82-3.59 2.82-6.05 0-.54-.05-1.07-.14-1.58-.13-.9-.39-1.75-.75-2.54l-.59.46zM5.85 17.09c.37.8.88 1.5 1.49 2.09l3.66-6.35-3.38-5.86C4.97 7.79 4.05 9.85 4.05 12c0 1.93.67 3.7 1.8 5.09zM12.34 15.66l-3.66 6.35c.79.34 1.67.54 2.62.54.75 0 1.47-.09 2.15-.26l-.06-.06-3.05-5.29-.06.06zM17.41 8.59l2.87-4.97C18.9 2.09 17.1 1 15 1c-.55 0-1.08.08-1.58.23l-3.66 6.35 3.05 5.29 4.6-7.98z"/>
+        </symbol>
+        <!-- 文件图标 -->
+        <symbol id="icon-file" viewBox="0 0 24 24">
+            <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>
+        </symbol>
+    </svg>
+    <div class="admin-container">
+        <!-- 左侧菜单 -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>管理后台</h2>
+            </div>
+            <nav class="sidebar-menu">
+                <ul>
+                    <li class="menu-item active">
+                        <a href="#dashboard">
+                            <svg class="icon"><use href="#icon-dashboard"></use></svg>
+                            <span>仪表盘</span>
+                        </a>
+                    </li>
+                    <li class="menu-item">
+                        <a href="#users">
+                            <svg class="icon"><use href="#icon-users"></use></svg>
+                            <span>用户管理</span>
+                        </a>
+                    </li>
+                    <li class="menu-item has-submenu">
+                        <a href="#products">
+                            <svg class="icon"><use href="#icon-box"></use></svg>
+                            <span>产品管理</span>
+                            <svg class="icon submenu-toggle"><use href="#icon-chevron-down"></use></svg>
+                        </a>
+                        <ul class="submenu">
+                            <li class="menu-item"><a href="#products-list">产品列表</a></li>
+                            <li class="menu-item"><a href="#add-product">添加产品</a></li>
+                            <li class="menu-item"><a href="#categories">分类管理</a></li>
+                        </ul>
+                    </li>
+                    <li class="menu-item has-submenu">
+                        <a href="#orders">
+                            <svg class="icon"><use href="#icon-shopping-cart"></use></svg>
+                            <span>订单管理</span>
+                            <svg class="icon submenu-toggle"><use href="#icon-chevron-down"></use></svg>
+                        </a>
+                        <ul class="submenu">
+                            <li class="menu-item"><a href="#order-list">订单列表</a></li>
+                            <li class="menu-item"><a href="#order-detail">订单详情</a></li>
+                        </ul>
+                    </li>
+                    <li class="menu-item">
+                        <a href="#settings">
+                            <svg class="icon"><use href="#icon-cog"></use></svg>
+                            <span>系统设置</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </aside>
+
+        <!-- 右侧内容 -->
+        <main class="content">
+            <!-- 顶部导航栏 -->
+            <header class="content-header">
+                <div class="header-left">
+                    <button class="menu-toggle">
+                        <svg class="icon"><use href="#icon-bars"></use></svg>
+                    </button>
+                    <h1>仪表盘</h1>
+                </div>
+                <div class="header-right">
+                    <div class="user-info">
+                        <span>管理员</span>
+                        <img src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=user%20avatar%20icon%20simple%20flat%20design&image_size=square" alt="用户头像">
+                    </div>
+                </div>
+            </header>
+
+            <!-- 内容区域 -->
+            <div class="content-body">
+                <!-- 统计卡片 -->
+                <div class="stats-cards">
+                    <div class="card">
+                        <div class="card-icon">
+                            <svg class="icon"><use href="#icon-users"></use></svg>
+                        </div>
+                        <div class="card-content">
+                            <h3>总用户数</h3>
+                            <p>1,234</p>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-icon">
+                            <svg class="icon"><use href="#icon-box"></use></svg>
+                        </div>
+                        <div class="card-content">
+                            <h3>产品数量</h3>
+                            <p>567</p>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-icon">
+                            <svg class="icon"><use href="#icon-shopping-cart"></use></svg>
+                        </div>
+                        <div class="card-content">
+                            <h3>今日订单</h3>
+                            <p>89</p>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-icon">
+                            <svg class="icon"><use href="#icon-dollar"></use></svg>
+                        </div>
+                        <div class="card-content">
+                            <h3>今日收入</h3>
+                            <p>¥12,345</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 表格示例 -->
+                <div class="section">
+                    <div class="section-header">
+                        <h2>用户列表</h2>
+                        <button class="filter-btn" id="filter-btn">
+                            <svg class="icon"><use href="#icon-filter"></use></svg>
+                            筛选
+                        </button>
+                    </div>
+                    <div class="table-container">
+                        <!-- 筛选气泡窗口 -->
+                        <div class="filter-popover" id="filter-popover">
+                            <div class="popover-header">
+                                <h3>筛选条件</h3>
+                                <button class="popover-close" id="popover-close">
+                                    <svg class="icon"><use href="#icon-times"></use></svg>
+                                </button>
+                            </div>
+                            <div class="popover-content">
+                                <div class="filter-row">
+                                    <div class="filter-group">
+                                        <label>搜索</label>
+                                        <input type="text" id="search-input" placeholder="请输入用户名或邮箱">
+                                    </div>
+                                    <div class="filter-group">
+                                        <label>状态</label>
+                                        <select id="status-filter">
+                                            <option value="all">全部</option>
+                                            <option value="active">活跃</option>
+                                            <option value="inactive">禁用</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="filter-row">
+                                    <div class="filter-group">
+                                        <label>注册时间</label>
+                                        <div class="date-range">
+                                            <input type="date" id="start-date" placeholder="开始日期">
+                                            <span>至</span>
+                                            <input type="date" id="end-date" placeholder="结束日期">
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="filter-actions">
+                                    <button class="btn btn-cancel" id="reset-btn">重置</button>
+                                    <button class="btn btn-submit" id="apply-filter-btn">筛选</button>
+                                </div>
+                            </div>
+                        </div>
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>用户名</th>
+                                    <th>邮箱</th>
+                                    <th>注册时间</th>
+                                    <th>状态</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>1</td>
+                                    <td>张三</td>
+                                    <td>zhangsan@example.com</td>
+                                    <td>2026-03-01</td>
+                                    <td><span class="status active">活跃</span></td>
+                                    <td>
+                                        <button class="btn btn-edit">编辑</button>
+                                        <button class="btn btn-delete">删除</button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>2</td>
+                                    <td>李四</td>
+                                    <td>lisi@example.com</td>
+                                    <td>2026-03-02</td>
+                                    <td><span class="status inactive">禁用</span></td>
+                                    <td>
+                                        <button class="btn btn-edit">编辑</button>
+                                        <button class="btn btn-delete">删除</button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>3</td>
+                                    <td>王五</td>
+                                    <td>wangwu@example.com</td>
+                                    <td>2026-03-03</td>
+                                    <td><span class="status active">活跃</span></td>
+                                    <td>
+                                        <button class="btn btn-edit">编辑</button>
+                                        <button class="btn btn-delete">删除</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <!-- 分页示例 -->
+                        <div class="pagination">
+                            <button class="page-btn">上一页</button>
+                            <button class="page-btn active">1</button>
+                            <button class="page-btn">2</button>
+                            <button class="page-btn">3</button>
+                            <button class="page-btn">...</button>
+                            <button class="page-btn">10</button>
+                            <button class="page-btn">下一页</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 表单示例 -->
+                <div class="section">
+                    <h2>添加用户</h2>
+                    <div class="form-container">
+                        <form class="data-form">
+                            <div class="form-item">
+                                <label>用户名</label>
+                                <input type="text" placeholder="请输入用户名">
+                            </div>
+                            <div class="form-item">
+                                <label>邮箱</label>
+                                <input type="email" placeholder="请输入邮箱">
+                            </div>
+                            <div class="form-item">
+                                <label>密码</label>
+                                <input type="password" placeholder="请输入密码">
+                            </div>
+                            <div class="form-item">
+                                <label>确认密码</label>
+                                <input type="password" placeholder="请确认密码">
+                            </div>
+                            <div class="form-item">
+                                <label>状态</label>
+                                <select>
+                                    <option value="active">活跃</option>
+                                    <option value="inactive">禁用</option>
+                                </select>
+                            </div>
+                            <div class="form-item">
+                                <label>角色</label>
+                                <select>
+                                    <option value="admin">管理员</option>
+                                    <option value="user">普通用户</option>
+                                </select>
+                            </div>
+                            <div class="form-item">
+                                <label>启用通知</label>
+                                <div class="toggle-switch">
+                                    <input type="checkbox" id="notification-toggle" class="toggle-input">
+                                    <label for="notification-toggle" class="toggle-label"></label>
+                                </div>
+                            </div>
+                            <div class="form-item">
+                                <label>时间选择</label>
+                                <input type="datetime-local" placeholder="请选择时间">
+                            </div>
+                            <div class="form-item">
+                                <label>时间区间</label>
+                                <div class="date-range">
+                                    <input type="datetime-local" placeholder="开始时间">
+                                    <span>至</span>
+                                    <input type="datetime-local" placeholder="结束时间">
+                                </div>
+                            </div>
+                            <div class="form-item">
+                                <label>文件上传</label>
+                                <div class="file-upload">
+                                    <input type="file" id="file-input" multiple>
+                                    <label for="file-input" class="file-label">
+                                        <svg class="icon"><use href="#icon-upload"></use></svg>
+                                        <span>点击上传文件</span>
+                                    </label>
+                                    <div class="file-list" id="file-list"></div>
+                                </div>
+                            </div>
+                            <div class="form-item">
+                                <label>图片上传</label>
+                                <div class="image-upload">
+                                    <input type="file" id="image-input" accept="image/*">
+                                    <label for="image-input" class="image-label">
+                                        <svg class="icon"><use href="#icon-camera"></use></svg>
+                                        <span>点击上传图片</span>
+                                    </label>
+                                    <div class="image-preview" id="image-preview"></div>
+                                </div>
+                            </div>
+                            <div class="form-actions">
+                                <button type="button" class="btn btn-cancel">取消</button>
+                                <button type="submit" class="btn btn-submit">提交</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- 图片卡片示例 -->
+                <div class="section">
+                    <h2>产品展示</h2>
+                    <div class="card-grid">
+                        <div class="product-card">
+                            <div class="card-image">
+                                <img src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=product%20image%20electronics%20gadget%20flat%20design&image_size=landscape_4_3" alt="产品图片">
+                            </div>
+                            <div class="card-info">
+                                <h3>智能手表</h3>
+                                <p>多功能智能手表，支持心率监测</p>
+                                <div class="card-price">¥299</div>
+                                <div class="card-actions">
+                                    <button class="btn btn-edit">编辑</button>
+                                    <button class="btn btn-delete">删除</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="product-card">
+                            <div class="card-image">
+                                <img src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=product%20image%20smartphone%20modern%20flat%20design&image_size=landscape_4_3" alt="产品图片">
+                            </div>
+                            <div class="card-info">
+                                <h3>智能手机</h3>
+                                <p>最新款智能手机，高清摄像头</p>
+                                <div class="card-price">¥2999</div>
+                                <div class="card-actions">
+                                    <button class="btn btn-edit">编辑</button>
+                                    <button class="btn btn-delete">删除</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="product-card">
+                            <div class="card-image">
+                                <img src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=product%20image%20wireless%20headphones%20flat%20design&image_size=landscape_4_3" alt="产品图片">
+                            </div>
+                            <div class="card-info">
+                                <h3>无线耳机</h3>
+                                <p>降噪无线耳机，持久续航</p>
+                                <div class="card-price">¥599</div>
+                                <div class="card-actions">
+                                    <button class="btn btn-edit">编辑</button>
+                                    <button class="btn btn-delete">删除</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="product-card">
+                            <div class="card-image">
+                                <img src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=product%20image%20laptop%20computer%20flat%20design&image_size=landscape_4_3" alt="产品图片">
+                            </div>
+                            <div class="card-info">
+                                <h3>笔记本电脑</h3>
+                                <p>轻薄笔记本，高性能处理器</p>
+                                <div class="card-price">¥4999</div>
+                                <div class="card-actions">
+                                    <button class="btn btn-edit">编辑</button>
+                                    <button class="btn btn-delete">删除</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- 版权信息 -->
+            <footer class="content-footer">
+                <p>© 2026 管理后台系统. 保留所有权利.</p>
+            </footer>
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

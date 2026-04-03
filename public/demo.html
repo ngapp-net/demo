@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+
+<body>
+    <script>
+        Object.prototype[Symbol.iterator] = function* () {
+            yield* Object.values(this);
+        }
+        var obj = {
+            a: 1,
+            b: 2,
+        }
+        var iterator1 = obj[Symbol.iterator]();
+        var iterator2 = obj[Symbol.iterator]();
+        console.log(iterator1);
+        console.log(iterator1.next().value);
+        console.log(iterator1.next().value);
+        console.log(iterator1.next().done);  
+        console.log(iterator2);
+        console.log(iterator2.next().value);
+        console.log(iterator2.next().value);
+        console.log(iterator2.next().done);  
+    </script>
+</body>
+
+</html>
