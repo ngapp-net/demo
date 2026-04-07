@@ -5,9 +5,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Document</title>
+    <style>
+        input {
+            background: transparent;
+            border: 1px solid black;
+            text-align: center;
+            writing-mode: vertical-rl;
+            text-orientation: upright;
+            font-size: 24px;
+            line-height: 30px;
+            outline: none;
+        }
+    </style>
 </head>
 
 <body>
+    <input type="text" id="input">
     <script>
         Object.prototype[Symbol.iterator] = function* () {
             yield* Object.values(this);
@@ -21,7 +34,7 @@
         console.log(iterator1);
         console.log(iterator1.next().value);
         console.log(iterator1.next().value);
-        console.log(iterator1.next().done);  
+        console.log(iterator1.next().done);
         console.log(iterator2);
         console.log(iterator2.next().value);
         console.log(iterator2.next().value);

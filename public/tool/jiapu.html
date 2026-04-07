@@ -11,10 +11,10 @@
             margin: 0;
             padding: 0;
             box-sizing: border-box;
+            font-family: 楷体;
         }
 
         body {
-            font-family: 'Microsoft YaHei', Arial, sans-serif;
             background-color: #000;
             color: #fff;
             overflow: hidden;
@@ -116,20 +116,20 @@
         }
 
         .node-content {
+            font-family: 楷体;
             margin: 0px 10px;
             padding: 10px;
-            height: 80px;
+            height: 110px;
             background-color: #222;
             border: 1px solid #444;
             border-radius: 4px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
+            text-align: center;
             cursor: pointer;
             transition: all 0.3s ease;
             writing-mode: vertical-rl;
             text-orientation: upright;
-            font-size: 14px;
+            font-size: 24px;
+            line-height: 30px;
             user-select: none;
             letter-spacing: 4px;
         }
@@ -145,6 +145,7 @@
         }
 
         .node-content input {
+            font-family: 楷体;
             width: 100%;
             height: 100%;
             background: transparent;
@@ -153,7 +154,9 @@
             text-align: center;
             writing-mode: vertical-rl;
             text-orientation: upright;
-            font-size: 14px;
+            font-size: 24px;
+            line-height: 30px;
+            letter-spacing: 4px;
             outline: none;
         }
 
@@ -432,6 +435,8 @@
         let startY = 0;
         let selectedNode = null;
         let selectedNodeElement = null;
+        let historyStack = []; // 操作历史栈
+        let redoStack = []; // 重做历史栈
 
         // DOM元素
         const treeContainer = document.getElementById('treeContainer');
@@ -451,6 +456,18 @@
             } catch (error) {
                 console.error('保存数据失败:', error);
             }
+        }
+
+        // 保存当前状态到历史栈
+        function saveToHistory() {
+            // 深拷贝当前状态
+            historyStack.push(JSON.parse(JSON.stringify(treeData)));
+            // 限制历史栈大小，防止内存占用过高
+            if (historyStack.length > 50) {
+                historyStack.shift();
+            }
+            // 清空重做栈，因为新的操作会覆盖之前的重做历史
+            redoStack = [];
         }
 
         // 从 localStorage 加载数据
@@ -484,7 +501,7 @@
         function createNode(data) {
             const nodeDiv = document.createElement('div');
             nodeDiv.className = 'node';
-            nodeDiv.dataset.data = JSON.stringify(data);
+            // nodeDiv.dataset.data = JSON.stringify(data);
 
             // 创建节点内容
             const contentDiv = document.createElement('div');
@@ -539,7 +556,10 @@
 
             input.addEventListener('blur', () => {
                 const newText = input.value.trim() || currentText;
-                data.name = newText;
+                if (newText !== currentText) {
+                    saveToHistory();
+                    data.name = newText;
+                }
                 element.className = 'node-content';
                 element.textContent = newText;
             });
@@ -590,6 +610,7 @@
         function addChildNode() {
             if (!selectedNode) return;
 
+            saveToHistory();
             if (!selectedNode.children) {
                 selectedNode.children = [];
             }
@@ -607,6 +628,7 @@
         function deleteNode() {
             if (!selectedNode) return;
 
+            saveToHistory();
             // 找到父节点并删除当前节点
             function findAndDelete(parent) {
                 if (parent.children) {
@@ -633,6 +655,7 @@
         function insertBeforeNode() {
             if (!selectedNode) return;
 
+            saveToHistory();
             // 找到父节点并在选中节点前插入新节点
             function findAndInsertBefore(parent) {
                 if (parent.children) {
@@ -662,6 +685,7 @@
         function insertAfterNode() {
             if (!selectedNode) return;
 
+            saveToHistory();
             // 找到父节点并在选中节点后插入新节点
             function findAndInsertAfter(parent) {
                 if (parent.children) {
@@ -691,6 +715,7 @@
         function addParentNode() {
             if (!selectedNode) return;
 
+            saveToHistory();
             // 找到父节点并在选中节点位置插入新的父节点
             function findAndAddParent(parent) {
                 if (parent.children) {
@@ -761,6 +786,7 @@
             }).then(async fileHandle => {
                 if (!fileHandle) return;
                 const file = await fileHandle[0].getFile();
+                saveToHistory();
                 treeData = JSON.parse(await file.text());
                 renderTree(treeData);
             });
@@ -906,13 +932,49 @@
                 isDragging = false;
             });
 
-            // 键盘事件监听 - Ctrl+S 保存
+            // 键盘事件监听 - Ctrl+S 保存, Ctrl+Z 撤销, Ctrl+Y 重做
             document.addEventListener('keydown', (e) => {
                 if (e.ctrlKey && e.key === 's') {
                     e.preventDefault(); // 阻止默认保存行为
                     saveToLocalStorage();
+                } else if (e.ctrlKey && e.key === 'z') {
+                    e.preventDefault(); // 阻止默认撤销行为
+                    undo();
+                } else if (e.ctrlKey && e.key === 'y') {
+                    e.preventDefault(); // 阻止默认重做行为
+                    redo();
                 }
             });
+        }
+
+        // 撤销操作
+        function undo() {
+            if (historyStack.length > 0) {
+                // 将当前状态保存到重做栈
+                redoStack.push(JSON.parse(JSON.stringify(treeData)));
+                // 限制重做栈大小
+                if (redoStack.length > 50) {
+                    redoStack.shift();
+                }
+                // 恢复上一个状态
+                treeData = historyStack.pop();
+                renderTree(treeData);
+            }
+        }
+
+        // 重做操作
+        function redo() {
+            if (redoStack.length > 0) {
+                // 将当前状态保存到历史栈
+                historyStack.push(JSON.parse(JSON.stringify(treeData)));
+                // 限制历史栈大小
+                if (historyStack.length > 50) {
+                    historyStack.shift();
+                }
+                // 恢复重做栈中的状态
+                treeData = redoStack.pop();
+                renderTree(treeData);
+            }
         }
 
         // 更新变换
