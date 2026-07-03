@@ -391,7 +391,7 @@
         <div class="stats">
             <div class="stat-card">
                 <div class="stat-value" id="wpm">0</div>
-                <div class="stat-label">WPM</div>
+                <div class="stat-label" id="wpmLabel">WPM</div>
             </div>
             <div class="stat-card">
                 <div class="stat-value" id="accuracy">100%</div>
@@ -447,7 +447,7 @@
             <div class="modal-stats">
                 <div class="stat-card">
                     <div class="stat-value" id="finalWpm">0</div>
-                    <div class="stat-label">最终WPM</div>
+                    <div class="stat-label" id="finalWpmLabel">最终WPM</div>
                 </div>
                 <div class="stat-card">
                     <div class="stat-value" id="finalAccuracy">0%</div>
@@ -729,6 +729,7 @@
                 const langBtn = document.getElementById('langToggle');
                 langBtn.textContent = this.isEnglish ? '🌐 English' : '🌐 中文';
                 this.loadNewText();
+                this.updateStats();
             }
 
             loadNewText() {
@@ -830,7 +831,13 @@
                 }
 
                 this.currentIndex = inputLength;
-                this.totalChars = inputLength;
+                
+                if (this.isEnglish) {
+                    this.totalChars = inputValue.replace(/[^a-zA-Z]/g, '').length;
+                } else {
+                    this.totalChars = inputLength;
+                }
+                
                 this.updateStats();
 
                 // 检查是否完成
@@ -873,10 +880,11 @@
 
             updateStats() {
                 const timeElapsed = this.isStarted ? (Date.now() - this.startTime) / 1000 / 60 : 0;
-                const wpm = timeElapsed > 0 ? Math.round((this.totalChars / 5) / timeElapsed) : 0;
+                const count = timeElapsed > 0 ? Math.round(this.totalChars / timeElapsed) : 0;
                 const accuracy = this.totalChars > 0 ? Math.round(((this.totalChars - this.errors) / this.totalChars) * 100) : 100;
 
-                document.getElementById('wpm').textContent = wpm;
+                document.getElementById('wpm').textContent = count;
+                document.getElementById('wpmLabel').textContent = this.isEnglish ? 'CPM' : 'WPM';
                 document.getElementById('accuracy').textContent = `${accuracy}%`;
                 document.getElementById('errors').textContent = this.errors;
             }
@@ -894,10 +902,11 @@
 
                 // 显示结果模态框
                 const timeElapsed = (Date.now() - this.startTime) / 1000 / 60;
-                const finalWpm = Math.round((this.totalChars / 5) / timeElapsed);
+                const finalCount = Math.round(this.totalChars / timeElapsed);
                 const finalAccuracy = this.totalChars > 0 ? Math.round(((this.totalChars - this.errors) / this.totalChars) * 100) : 100;
 
-                document.getElementById('finalWpm').textContent = finalWpm;
+                document.getElementById('finalWpm').textContent = finalCount;
+                document.getElementById('finalWpmLabel').textContent = this.isEnglish ? '最终CPM' : '最终WPM';
                 document.getElementById('finalAccuracy').textContent = `${finalAccuracy}%`;
                 document.getElementById('resultModal').style.display = 'flex';
             }

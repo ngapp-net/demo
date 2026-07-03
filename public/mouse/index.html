@@ -1,0 +1,1488 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>鼠标大师 - 闯关学习游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        /* 游戏容器 */
+        #gameContainer {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        /* 顶部信息栏 */
+        #header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 60px;
+            background: rgba(0, 0, 0, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 30px;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+        }
+
+        #headerRight {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        #levelInfo {
+            color: white;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        #progress {
+            color: #ffd700;
+            font-size: 16px;
+        }
+
+        #timer {
+            color: #00ff88;
+            font-size: 18px;
+            font-family: monospace;
+        }
+
+        /* 关卡选择界面 */
+        #levelSelect {
+            position: fixed;
+            top: 60px;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 999;
+        }
+
+        #levelSelect h1 {
+            color: white;
+            font-size: 48px;
+            margin-bottom: 40px;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .levelGrid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            max-width: 600px;
+        }
+
+        .levelCard {
+            width: 150px;
+            height: 150px;
+            background: linear-gradient(145deg, #ffffff20, #ffffff10);
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .levelCard:hover {
+            transform: translateY(-5px);
+            border-color: #ffd700;
+            box-shadow: 0 10px 30px rgba(255, 215, 0, 0.3);
+        }
+
+        .levelCard.locked {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .levelCard.locked:hover {
+            transform: none;
+            border-color: transparent;
+            box-shadow: none;
+        }
+
+        .levelCard.completed {
+            border-color: #00ff88;
+        }
+
+        .levelCard.completed::after {
+            content: '✓';
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            color: #00ff88;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .levelNumber {
+            font-size: 36px;
+            color: white;
+            font-weight: bold;
+        }
+
+        .levelName {
+            font-size: 14px;
+            color: #ccc;
+            margin-top: 5px;
+            text-align: center;
+            padding: 0 10px;
+        }
+
+        /* 游戏区域 */
+        #gameArea {
+            position: fixed;
+            top: 60px;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            display: none;
+        }
+
+        /* 任务提示 */
+        #missionPanel {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            padding: 20px 40px;
+            border-radius: 15px;
+            text-align: center;
+            z-index: 100;
+        }
+
+        #missionTitle {
+            color: #ffd700;
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        #missionDesc {
+            color: white;
+            font-size: 16px;
+        }
+
+        #gameContent {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        /* 目标元素样式 */
+        .target {
+            position: absolute;
+            transition: all 0.3s ease;
+        }
+
+        .clickTarget {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #ff6b6b, #ee5a5a);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 5px 20px rgba(255, 107, 107, 0.4);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        .clickTarget:hover {
+            transform: scale(1.1);
+            box-shadow: 0 8px 30px rgba(255, 107, 107, 0.6);
+        }
+
+        .doubleClickTarget {
+            width: 100px;
+            height: 100px;
+            border-radius: 15px;
+            background: linear-gradient(145deg, #4ecdc4, #44a08d);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 12px;
+            cursor: pointer;
+            box-shadow: 0 5px 20px rgba(78, 205, 196, 0.4);
+        }
+
+        .doubleClickTarget .icon {
+            font-size: 32px;
+            margin-bottom: 5px;
+        }
+
+        .rightClickTarget {
+            width: 120px;
+            height: 120px;
+            background: linear-gradient(145deg, #a8edea, #fed6e3);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #333;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: context-menu;
+            box-shadow: 0 5px 20px rgba(168, 237, 234, 0.4);
+        }
+
+        .scrollArea {
+            width: 300px;
+            height: 400px;
+            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+            border-radius: 20px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .scrollContent {
+            height: 1200px;
+            padding: 20px;
+            position: relative;
+        }
+
+        .scrollItem {
+            width: 100%;
+            height: 80px;
+            background: rgba(255, 255, 255, 0.2);
+            margin-bottom: 10px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 16px;
+        }
+
+        .scrollTarget {
+            background: #ffd700 !important;
+            color: #333 !important;
+            font-weight: bold;
+        }
+
+        .dragItem {
+            width: 100px;
+            height: 100px;
+            background: linear-gradient(145deg, #f093fb, #f5576c);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: grab;
+            position: absolute;
+            box-shadow: 0 5px 20px rgba(245, 87, 108, 0.4);
+            z-index: 10;
+        }
+
+        .dragItem:active {
+            cursor: grabbing;
+            transform: scale(1.05);
+        }
+
+        .dropZone {
+            width: 150px;
+            height: 150px;
+            border: 3px dashed rgba(255, 255, 255, 0.5);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 16px;
+            position: absolute;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .dropZone.highlight {
+            border-color: #00ff88;
+            background: rgba(0, 255, 136, 0.2);
+            color: #00ff88;
+        }
+
+        /* 模态框 */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modalContent {
+            background: linear-gradient(145deg, #1a1a2e, #16213e);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 400px;
+            animation: modalIn 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        @keyframes modalIn {
+            from {
+                transform: scale(0.8);
+                opacity: 0;
+            }
+
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .modalTitle {
+            color: #ffd700;
+            font-size: 32px;
+            margin-bottom: 20px;
+        }
+
+        .modalText {
+            color: white;
+            font-size: 18px;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+
+        .btn {
+            padding: 15px 40px;
+            font-size: 18px;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 0;
+        }
+
+        .btnPrimary {
+            background: linear-gradient(145deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btnPrimary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .btnSecondary {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+
+        .btnSecondary:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        /* 粒子效果 */
+        .particle {
+            position: absolute;
+            pointer-events: none;
+            border-radius: 50%;
+            animation: particleFade 0.6s ease forwards;
+        }
+
+        @keyframes particleFade {
+            0% {
+                transform: translate(0, 0) scale(1);
+                opacity: 1;
+            }
+
+            100% {
+                transform: translate(var(--tx), var(--ty)) scale(0);
+                opacity: 0;
+            }
+        }
+
+        /* 连击显示 */
+        #comboDisplay {
+            position: fixed;
+            top: 80px;
+            right: 30px;
+            font-size: 24px;
+            color: #ffd700;
+            font-weight: bold;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        #comboDisplay.active {
+            opacity: 1;
+            animation: comboBounce 0.5s ease;
+        }
+
+        @keyframes comboBounce {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.2);
+            }
+        }
+
+        /* 提示动画 */
+        .hint {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-size: 14px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 500;
+        }
+
+        .hint.show {
+            opacity: 1;
+        }
+
+        /* 进度条 */
+        .progressBar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .progressFill {
+            height: 100%;
+            background: linear-gradient(90deg, #00ff88, #00cc66);
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="gameContainer">
+        <!-- 顶部信息栏 -->
+        <div id="header">
+            <div id="levelInfo">鼠标大师</div>
+            <div id="progress">完成进度: 0/6</div>
+            <div id="scoreDisplay" style="color: #ffd700; font-size: 18px; font-weight: bold; display: none;">分数: 0</div>
+            <div id="headerRight">
+                <button id="backBtn" class="btn btnSecondary" style="padding: 8px 20px; font-size: 14px; display: none;">返回列表</button>
+                <button id="restartBtn" class="btn btnSecondary" style="padding: 8px 20px; font-size: 14px; display: none;">重玩本关</button>
+                <button id="endGameBtn" class="btn btnSecondary" style="padding: 8px 20px; font-size: 14px; display: none; background: rgba(255, 107, 107, 0.3); color: #ff6b6b;">结束游戏</button>
+                <div id="timer">00:00</div>
+            </div>
+        </div>
+
+        <!-- 关卡选择界面 -->
+        <div id="levelSelect">
+            <h1>🖱️ 鼠标大师</h1>
+            <div class="levelGrid" id="levelGrid"></div>
+        </div>
+
+        <!-- 游戏区域 -->
+        <div id="gameArea">
+            <div id="missionPanel">
+                <div id="missionTitle">任务目标</div>
+                <div id="missionDesc">点击开始游戏</div>
+            </div>
+            <div id="gameContent"></div>
+        </div>
+
+        <!-- 连击显示 -->
+        <div id="comboDisplay">连击 x<span id="comboCount">0</span></div>
+
+        <!-- 进度条 -->
+        <div class="progressBar">
+            <div class="progressFill" id="progressFill" style="width: 0%"></div>
+        </div>
+
+        <!-- 模态框 -->
+        <div class="modal" id="modal">
+            <div class="modalContent">
+                <div class="modalTitle" id="modalTitle">恭喜通关!</div>
+                <div class="modalText" id="modalText">你已完成本关卡</div>
+                <button class="btn btnSecondary" id="modalRestartBtn">重玩本关</button>
+                <button class="btn btnPrimary" id="modalBtn">下一关</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 游戏数据
+        const levels = [
+            {
+                id: 1,
+                name: '单击入门',
+                desc: '点击10个红色目标',
+                type: 'click',
+                targetCount: 10,
+                timeLimit: 60,
+                unlocked: true,
+                completed: false
+            },
+            {
+                id: 2,
+                name: '双击挑战',
+                desc: '双击8个绿色方块',
+                type: 'doubleClick',
+                targetCount: 8,
+                timeLimit: 60,
+                unlocked: false,
+                completed: false
+            },
+            {
+                id: 3,
+                name: '右键大师',
+                desc: '右键点击6个圆形目标',
+                type: 'rightClick',
+                targetCount: 6,
+                timeLimit: 60,
+                unlocked: false,
+                completed: false
+            },
+            {
+                id: 4,
+                name: '滚轮高手',
+                desc: '滚动找到并点击金色目标',
+                type: 'scroll',
+                targetCount: 5,
+                timeLimit: 90,
+                unlocked: false,
+                completed: false
+            },
+            {
+                id: 5,
+                name: '拖拽专家',
+                desc: '将粉色方块拖到虚线框内',
+                type: 'drag',
+                targetCount: 5,
+                timeLimit: 90,
+                unlocked: false,
+                completed: false
+            },
+            {
+                id: 6,
+                name: '综合考验',
+                desc: '完成混合操作挑战',
+                type: 'mixed',
+                targetCount: 12,
+                timeLimit: 120,
+                unlocked: false,
+                completed: false
+            },
+            {
+                id: 0,
+                name: '无尽挑战',
+                desc: '无时限模式，挑战你的极限!',
+                type: 'endless',
+                targetCount: 0,
+                timeLimit: 0,
+                unlocked: true,
+                completed: false
+            }
+        ];
+
+        // 游戏状态
+        let currentLevel = null;
+        let gameState = {
+            score: 0,
+            combo: 0,
+            startTime: null,
+            timerInterval: null,
+            targetsFound: 0,
+            isPlaying: false
+        };
+
+        // 拖拽状态
+        let currentDraggingItem = null;
+        let dragStartX = 0;
+        let dragStartY = 0;
+        let dragInitialLeft = 0;
+        let dragInitialTop = 0;
+
+        // DOM 元素
+        const levelSelect = document.getElementById('levelSelect');
+        const levelGrid = document.getElementById('levelGrid');
+        const gameArea = document.getElementById('gameArea');
+        const gameContent = document.getElementById('gameContent');
+        const missionTitle = document.getElementById('missionTitle');
+        const missionDesc = document.getElementById('missionDesc');
+        const levelInfo = document.getElementById('levelInfo');
+        const progressEl = document.getElementById('progress');
+        const timerEl = document.getElementById('timer');
+        const
+            modal = document.getElementById('modal');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalText = document.getElementById('modalText');
+        const modalBtn = document.getElementById('modalBtn');
+        const comboDisplay = document.getElementById('comboDisplay');
+        const comboCount = document.getElementById('comboCount');
+        const progressFill = document.getElementById('progressFill');
+        const restartBtn = document.getElementById('restartBtn');
+        const backBtn = document.getElementById('backBtn');
+        const endGameBtn = document.getElementById('endGameBtn');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const modalRestartBtn = document.getElementById('modalRestartBtn');
+
+        // 初始化游戏
+        function initGame() {
+            renderLevelSelect();
+            updateProgress();
+            document.addEventListener('mousemove', handleDragMove);
+            document.addEventListener('mouseup', handleDragEnd);
+            document.addEventListener('contextmenu', (e) => e.preventDefault());
+            restartBtn.addEventListener('click', restartLevel);
+            backBtn.addEventListener('click', returnToLevelSelect);
+            endGameBtn.addEventListener('click', () => {
+                if (currentLevel.type === 'endless') {
+                    endEndlessMode();
+                }
+            });
+            modalRestartBtn.addEventListener('click', () => {
+                modal.classList.remove('active');
+                restartLevel();
+            });
+        }
+
+        // 渲染关卡选择界面
+        function renderLevelSelect() {
+            levelGrid.innerHTML = '';
+            const normalLevels = levels.filter(l => l.type !== 'endless');
+            const endlessLevel = levels.find(l => l.type === 'endless');
+
+            normalLevels.forEach((level, index) => {
+                const card = document.createElement('div');
+                card.className = `levelCard ${!level.unlocked ? 'locked' : ''} ${level.completed ? 'completed' : ''}`;
+                card.innerHTML = `
+                    <div class="levelNumber">${level.id}</div>
+                    <div class="levelName">${level.name}</div>
+                `;
+                if (level.unlocked) {
+                    card.addEventListener('click', () => startLevel(levels.indexOf(level)));
+                }
+                levelGrid.appendChild(card);
+            });
+
+            if (endlessLevel) {
+                const endlessCard = document.createElement('div');
+                endlessCard.className = 'levelCard';
+                endlessCard.style.background = 'linear-gradient(145deg, #ffd70030, #ff8c0030)';
+                endlessCard.style.borderColor = '#ffd700';
+                endlessCard.innerHTML = `
+                    <div class="levelNumber" style="font-size: 48px;">∞</div>
+                    <div class="levelName" style="color: #ffd700; font-weight: bold;">${endlessLevel.name}</div>
+                `;
+                endlessCard.addEventListener('click', () => startLevel(levels.indexOf(endlessLevel)));
+                levelGrid.appendChild(endlessCard);
+            }
+        }
+
+        // 更新进度显示
+        function updateProgress() {
+            const normalLevels = levels.filter(l => l.type !== 'endless');
+            const completed = normalLevels.filter(l => l.completed).length;
+            progressEl.textContent = `完成进度: ${completed}/${normalLevels.length}`;
+            progressFill.style.width = `${(completed / normalLevels.length) * 100}%`;
+        }
+
+        // 开始关卡
+        function startLevel(index) {
+            currentLevel = levels[index];
+            gameState = {
+                score: 0,
+                combo: 0,
+                startTime: Date.now(),
+                timerInterval: null,
+                targetsFound: 0,
+                isPlaying: true
+            };
+
+            levelSelect.style.display = 'none';
+            gameArea.style.display = 'block';
+            levelInfo.textContent = currentLevel.type === 'endless' ? currentLevel.name : `关卡 ${currentLevel.id}: ${currentLevel.name}`;
+            missionTitle.textContent = currentLevel.name;
+            missionDesc.textContent = currentLevel.desc;
+            restartBtn.style.display = currentLevel.type === 'endless' ? 'none' : 'block';
+            backBtn.style.display = 'block';
+            endGameBtn.style.display = currentLevel.type === 'endless' ? 'block' : 'none';
+            scoreDisplay.style.display = currentLevel.type === 'endless' ? 'block' : 'none';
+            scoreDisplay.textContent = '分数: 0';
+            document.querySelector('.progressBar').style.display = currentLevel.type === 'endless' ? 'none' : 'block';
+
+            startTimer();
+            initLevelContent();
+        }
+
+        // 计时器
+        function startTimer() {
+            updateTimerDisplay();
+            gameState.timerInterval = setInterval(() => {
+                if (currentLevel.type === 'endless') {
+                    updateTimerDisplay();
+                } else {
+                    const elapsed = Math.floor((Date.now() - gameState.startTime) / 1000);
+                    const remaining = currentLevel.timeLimit - elapsed;
+
+                    if (remaining <= 0) {
+                        gameOver(false);
+                    } else {
+                        updateTimerDisplay();
+                    }
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            if (currentLevel.type === 'endless') {
+                const elapsed = Math.floor((Date.now() - gameState.startTime) / 1000);
+                const minutes = Math.floor(elapsed / 60).toString().padStart(2, '0');
+                const seconds = (elapsed % 60).toString().padStart(2, '0');
+                timerEl.textContent = `${minutes}:${seconds}`;
+                timerEl.style.color = '#ffd700';
+            } else {
+                const elapsed = Math.floor((Date.now() - gameState.startTime) / 1000);
+                const remaining = Math.max(0, currentLevel.timeLimit - elapsed);
+                const minutes = Math.floor(remaining / 60).toString().padStart(2, '0');
+                const seconds = (remaining % 60).toString().padStart(2, '0');
+                timerEl.textContent = `${minutes}:${seconds}`;
+                timerEl.style.color = '#00ff88';
+            }
+        }
+
+        // 初始化关卡内容
+        function initLevelContent() {
+            gameContent.innerHTML = '';
+
+            switch (currentLevel.type) {
+                case 'click':
+                    initClickLevel();
+                    break;
+                case 'doubleClick':
+                    initDoubleClickLevel();
+                    break;
+                case 'rightClick':
+                    initRightClickLevel();
+                    break;
+                case 'scroll':
+                    initScrollLevel();
+                    break;
+                case 'drag':
+                    initDragLevel();
+                    break;
+                case 'mixed':
+                    initMixedLevel();
+                    break;
+                case 'endless':
+                    initEndlessLevel();
+                    break;
+            }
+        }
+
+        // 单击关卡
+        function initClickLevel() {
+            for (let i = 0; i < currentLevel.targetCount; i++) {
+                createClickTarget();
+            }
+        }
+
+        function createClickTarget() {
+            const target = document.createElement('div');
+            target.className = 'target clickTarget';
+            target.textContent = '点击我!';
+            positionRandomly(target);
+
+            target.addEventListener('click', (e) => {
+                if (!gameState.isPlaying) return;
+
+                createParticles(e.clientX, e.clientY, '#ff6b6b');
+                target.remove();
+                gameState.targetsFound++;
+                updateCombo();
+
+                if (gameState.targetsFound >= currentLevel.targetCount) {
+                    levelComplete();
+                } else {
+                    // 生成新目标
+                    setTimeout(() => createClickTarget(), 300);
+                }
+            });
+
+            gameContent.appendChild(target);
+        }
+
+        // 双击关卡
+        function initDoubleClickLevel() {
+            for (let i = 0; i < currentLevel.targetCount; i++) {
+                createDoubleClickTarget();
+            }
+        }
+
+        function createDoubleClickTarget() {
+            const target = document.createElement('div');
+            target.className = 'target doubleClickTarget';
+            target.innerHTML = '<div>双击我!</div>';
+            positionRandomly(target);
+
+            target.addEventListener('dblclick', (e) => {
+                if (!gameState.isPlaying) return;
+
+                createParticles(e.clientX, e.clientY, '#4ecdc4');
+                target.remove();
+                gameState.targetsFound++;
+                updateCombo();
+
+                if (gameState.targetsFound >= currentLevel.targetCount) {
+                    levelComplete();
+                }
+            });
+
+            gameContent.appendChild(target);
+        }
+
+        // 右键关卡
+        function initRightClickLevel() {
+            for (let i = 0; i < currentLevel.targetCount; i++) {
+                createRightClickTarget();
+            }
+        }
+
+        function createRightClickTarget() {
+            const target = document.createElement('div');
+            target.className = 'target rightClickTarget';
+            target.textContent = '右键我!';
+            positionRandomly(target);
+
+            target.addEventListener('contextmenu', (e) => {
+                e.preventDefault();
+                if (!gameState.isPlaying) return;
+
+                createParticles(e.clientX, e.clientY, '#a8edea');
+                target.remove();
+                gameState.targetsFound++;
+                updateCombo();
+
+                if (gameState.targetsFound >= currentLevel.targetCount) {
+                    levelComplete();
+                } else {
+                    setTimeout(() => createRightClickTarget(), 400);
+                }
+            });
+
+            gameContent.appendChild(target);
+        }
+
+        // 滚动关卡
+        function initScrollLevel() {
+            const scrollArea = document.createElement('div');
+            scrollArea.className = 'scrollArea';
+            scrollArea.style.left = '50%';
+            scrollArea.style.top = '50%';
+            scrollArea.style.overflowY = 'scroll';
+            scrollArea.style.transform = 'translate(-50%, -50%)';
+
+            const scrollContent = document.createElement('div');
+            scrollContent.className = 'scrollContent';
+
+            // 生成滚动内容
+            const totalItems = 20;
+            const targetIndices = [];
+            while (targetIndices.length < currentLevel.targetCount) {
+                const idx = Math.floor(Math.random() * totalItems);
+                if (!targetIndices.includes(idx)) {
+                    targetIndices.push(idx);
+                }
+            }
+
+            for (let i = 0; i < totalItems; i++) {
+                const item = document.createElement('div');
+                item.className = 'scrollItem';
+
+                if (targetIndices.includes(i)) {
+                    item.classList.add('scrollTarget');
+                    item.textContent = '★ 点击我! ★';
+                    item.addEventListener('click', () => {
+                        if (!gameState.isPlaying || item.classList.contains('found')) return;
+
+                        item.classList.add('found');
+                        item.style.opacity = '0.3';
+                        gameState.targetsFound++;
+                        updateCombo();
+
+                        if (gameState.targetsFound >= currentLevel.targetCount) {
+                            levelComplete();
+                        }
+                    });
+                } else {
+                    item.textContent = `项目 ${i + 1}`;
+                }
+
+                scrollContent.appendChild(item);
+            }
+
+            scrollArea.appendChild(scrollContent);
+            gameContent.appendChild(scrollArea);
+        }
+
+        // 拖拽关卡
+        function initDragLevel() {
+            createDragPair(0);
+        }
+
+        function handleDragStart(e) {
+            if (!gameState.isPlaying) return;
+            e.preventDefault();
+
+            currentDraggingItem = e.target;
+            dragStartX = e.clientX;
+            dragStartY = e.clientY;
+            dragInitialLeft = currentDraggingItem.offsetLeft;
+            dragInitialTop = currentDraggingItem.offsetTop;
+
+            currentDraggingItem.style.cursor = 'grabbing';
+            currentDraggingItem.style.zIndex = '100';
+            currentDraggingItem.style.transition = 'none';
+        }
+
+        function handleDragMove(e) {
+            if (!currentDraggingItem) return;
+
+            const dx = e.clientX - dragStartX;
+            const dy = e.clientY - dragStartY;
+
+            currentDraggingItem.style.left = `${dragInitialLeft + dx}px`;
+            currentDraggingItem.style.top = `${dragInitialTop + dy}px`;
+        }
+
+        function handleDragEnd(e) {
+            if (!currentDraggingItem) return;
+
+            const dragItem = currentDraggingItem;
+            currentDraggingItem = null;
+
+            dragItem.style.cursor = 'grab';
+            dragItem.style.zIndex = '10';
+            dragItem.style.transition = 'all 0.3s ease';
+
+            const dropZones = document.querySelectorAll('.dropZone');
+            let dropped = false;
+
+            dropZones.forEach(zone => {
+                const zoneRect = zone.getBoundingClientRect();
+                const itemRect = dragItem.getBoundingClientRect();
+
+                const overlap = !(itemRect.right < zoneRect.left ||
+                    itemRect.left > zoneRect.right ||
+                    itemRect.bottom < zoneRect.top ||
+                    itemRect.top > zoneRect.bottom);
+
+                if (overlap && zone.dataset.index === dragItem.dataset.index && !zone.classList.contains('completed')) {
+                    zone.classList.add('completed');
+                    zone.style.borderColor = '#00ff88';
+                    zone.style.background = 'rgba(0,255,136,0.3)';
+                    zone.textContent = '✓ 完成';
+
+                    createParticles(zoneRect.left + zoneRect.width / 2, zoneRect.top + zoneRect.height / 2, '#00ff88');
+                    dragItem.remove();
+
+                    gameState.targetsFound++;
+                    updateCombo();
+
+                    if (gameState.targetsFound >= currentLevel.targetCount) {
+                        levelComplete();
+                    } else {
+                        setTimeout(() => {
+                            zone.remove();
+                            createDragPair(gameState.targetsFound);
+                        }, 300);
+                    }
+                    dropped = true;
+                }
+            });
+
+            if (!dropped) {
+                dragItem.style.left = `${dragInitialLeft}px`;
+                dragItem.style.top = `${dragInitialTop}px`;
+            }
+        }
+
+        function createDragPair(index) {
+            // 创建放置区
+            const dropZone = document.createElement('div');
+            dropZone.className = 'dropZone';
+            dropZone.textContent = '拖到这里';
+            dropZone.dataset.index = index;
+            positionRandomly(dropZone, 100);
+            gameContent.appendChild(dropZone);
+
+            // 创建拖拽项
+            const dragItem = document.createElement('div');
+            dragItem.className = 'target dragItem';
+            dragItem.textContent = '拖动我';
+            dragItem.draggable = true;
+            dragItem.dataset.index = index;
+            positionRandomly(dragItem, 100);
+
+            dragItem.addEventListener('mousedown', handleDragStart);
+
+            gameContent.appendChild(dragItem);
+        }
+
+        // 混合关卡
+        function initMixedLevel() {
+            const types = ['click', 'doubleClick', 'rightClick'];
+            const countPerType = Math.ceil(currentLevel.targetCount / types.length);
+
+            types.forEach(type => {
+                for (let i = 0; i < countPerType; i++) {
+                    if (gameContent.children.length >= currentLevel.targetCount) break;
+
+                    switch (type) {
+                        case 'click':
+                            createMixedClickTarget();
+                            break;
+                        case 'doubleClick':
+                            createMixedDoubleClickTarget();
+                            break;
+                        case 'rightClick':
+                            createMixedRightClickTarget();
+                            break;
+                    }
+                }
+            });
+        }
+
+        function createMixedClickTarget() {
+            const target = document.createElement('div');
+            target.className = 'target clickTarget';
+            target.textContent = '单击!';
+            target.style.background = 'linear-gradient(145deg, #ff6b6b, #ee5a5a)';
+            positionRandomly(target);
+
+            target.addEventListener('click', (e) => {
+                if (!gameState.isPlaying || target.classList.contains('found')) return;
+
+                target.classList.add('found');
+                createParticles(e.clientX, e.clientY, '#ff6b6b');
+                target.remove();
+                gameState.targetsFound++;
+                updateCombo();
+                checkMixedComplete();
+            });
+
+            gameContent.appendChild(target);
+        }
+
+        function createMixedDoubleClickTarget() {
+            const target = document.createElement('div');
+            target.className = 'target doubleClickTarget';
+            target.innerHTML = '<div>双击!</div>';
+            target.style.background = 'linear-gradient(145deg, #4ecdc4, #44a08d)';
+            positionRandomly(target);
+
+            target.addEventListener('dblclick', (e) => {
+                if (!gameState.isPlaying || target.classList.contains('found')) return;
+
+                target.classList.add('found');
+                createParticles(e.clientX, e.clientY, '#4ecdc4');
+                target.remove();
+                gameState.targetsFound++;
+                updateCombo();
+                checkMixedComplete();
+            });
+
+            gameContent.appendChild(target);
+        }
+
+        function createMixedRightClickTarget() {
+            const target = document.createElement('div');
+            target.className = 'target rightClickTarget';
+            target.textContent = '右键!';
+            target.style.background = 'linear-gradient(145deg, #a8edea, #fed6e3)';
+            positionRandomly(target);
+
+            target.addEventListener('contextmenu', (e) => {
+                e.preventDefault();
+                if (!gameState.isPlaying || target.classList.contains('found')) return;
+
+                target.classList.add('found');
+                createParticles(e.clientX, e.clientY, '#a8edea');
+                target.remove();
+                gameState.targetsFound++;
+                updateCombo();
+                checkMixedComplete();
+            });
+
+            gameContent.appendChild(target);
+        }
+
+        function checkMixedComplete() {
+            if (gameState.targetsFound >= currentLevel.targetCount) {
+                levelComplete();
+            }
+        }
+
+        // 无尽模式
+        let endlessSpawnInterval = null;
+        let endlessWave = 1;
+        let endlessMaxTargets = 5;
+
+        function initEndlessLevel() {
+            endlessWave = 1;
+            endlessMaxTargets = 5;
+            spawnEndlessTargets();
+            startEndlessSpawning();
+        }
+
+        function startEndlessSpawning() {
+            endlessSpawnInterval = setInterval(() => {
+                if (!gameState.isPlaying) return;
+                const currentTargetCount = gameContent.children.length;
+                if (currentTargetCount < endlessMaxTargets) {
+                    spawnRandomEndlessTarget();
+                }
+            }, getSpawnInterval());
+        }
+
+        function getSpawnInterval() {
+            return Math.max(200, 1000 - endlessWave * 100);
+        }
+
+        function spawnEndlessTargets() {
+            for (let i = 0; i < endlessMaxTargets; i++) {
+                spawnRandomEndlessTarget();
+            }
+        }
+
+        function spawnRandomEndlessTarget() {
+            const types = ['click', 'doubleClick', 'rightClick'];
+            const type = types[Math.floor(Math.random() * types.length)];
+
+            switch (type) {
+                case 'click':
+                    createEndlessClickTarget();
+                    break;
+                case 'doubleClick':
+                    createEndlessDoubleClickTarget();
+                    break;
+                case 'rightClick':
+                    createEndlessRightClickTarget();
+                    break;
+            }
+        }
+
+        function createEndlessClickTarget() {
+            const target = document.createElement('div');
+            target.className = 'target clickTarget';
+            target.textContent = '点击!';
+            const size = Math.max(40, 80 - endlessWave * 5);
+            target.style.width = `${size}px`;
+            target.style.height = `${size}px`;
+            target.style.fontSize = `${Math.max(10, 14 - endlessWave)}px`;
+            positionRandomly(target);
+
+            target.addEventListener('click', (e) => {
+                if (!gameState.isPlaying) return;
+
+                createParticles(e.clientX, e.clientY, '#ff6b6b');
+                target.remove();
+                gameState.targetsFound++;
+                gameState.score += 10 * gameState.combo;
+                updateCombo();
+                checkEndlessWave();
+            });
+
+            gameContent.appendChild(target);
+        }
+
+        function createEndlessDoubleClickTarget() {
+            const target = document.createElement('div');
+            target.className = 'target doubleClickTarget';
+            target.innerHTML = '<div>双击!</div>';
+            const size = Math.max(50, 100 - endlessWave * 5);
+            target.style.width = `${size}px`;
+            target.style.height = `${size}px`;
+            target.style.fontSize = `${Math.max(10, 12 - endlessWave)}px`;
+            positionRandomly(target);
+
+            target.addEventListener('dblclick', (e) => {
+                if (!gameState.isPlaying) return;
+
+                createParticles(e.clientX, e.clientY, '#4ecdc4');
+                target.remove();
+                gameState.targetsFound++;
+                gameState.score += 15 * gameState.combo;
+                updateCombo();
+                checkEndlessWave();
+            });
+
+            gameContent.appendChild(target);
+        }
+
+        function createEndlessRightClickTarget() {
+            const target = document.createElement('div');
+            target.className = 'target rightClickTarget';
+            target.textContent = '右键!';
+            const size = Math.max(60, 120 - endlessWave * 5);
+            target.style.width = `${size}px`;
+            target.style.height = `${size}px`;
+            target.style.fontSize = `${Math.max(10, 14 - endlessWave)}px`;
+            positionRandomly(target);
+
+            target.addEventListener('contextmenu', (e) => {
+                e.preventDefault();
+                if (!gameState.isPlaying) return;
+
+                createParticles(e.clientX, e.clientY, '#a8edea');
+                target.remove();
+                gameState.targetsFound++;
+                gameState.score += 20 * gameState.combo;
+                updateCombo();
+                checkEndlessWave();
+            });
+
+            gameContent.appendChild(target);
+        }
+
+        function checkEndlessWave() {
+            if (gameState.targetsFound > 0 && gameState.targetsFound % 10 === 0) {
+                endlessWave++;
+                endlessMaxTargets = Math.min(15, 5 + Math.floor(endlessWave / 2));
+                clearInterval(endlessSpawnInterval);
+                startEndlessSpawning();
+            }
+        }
+
+        function endEndlessMode() {
+            gameState.isPlaying = false;
+            clearInterval(gameState.timerInterval);
+            clearInterval(endlessSpawnInterval);
+
+            const elapsed = Math.floor((Date.now() - gameState.startTime) / 1000);
+            const highScore = localStorage.getItem('endlessHighScore') || 0;
+            const newHighScore = Math.max(gameState.score, highScore);
+            
+            if (newHighScore > highScore) {
+                localStorage.setItem('endlessHighScore', newHighScore);
+            }
+
+            modalTitle.textContent = '游戏结束';
+            modalTitle.style.color = '#ffd700';
+            modalText.innerHTML = `
+                生存时间: ${elapsed}秒<br>
+                最高连击: ${gameState.combo}<br>
+                消灭目标: ${gameState.targetsFound}个<br>
+                总得分: ${gameState.score}<br>
+                ${newHighScore === gameState.score ? '🏆 新纪录!' : `最高分: ${highScore}`}
+            `;
+            modalRestartBtn.style.display = 'inline-block';
+            modalRestartBtn.textContent = '再来一局';
+            modalBtn.textContent = '返回列表';
+            modal.classList.add('active');
+        }
+
+        // 随机定位元素
+        function positionRandomly(element, padding = 50) {
+            const containerRect = gameContent.getBoundingClientRect();
+            const maxX = containerRect.width - 120 - padding * 2;
+            const maxY = containerRect.height - 120 - padding * 2;
+
+            const x = padding + Math.random() * maxX;
+            const y = padding + Math.random() * maxY;
+
+            element.style.position = 'absolute';
+            element.style.left = `${x}px`;
+            element.style.top = `${y}px`;
+        }
+
+        // 创建粒子效果
+        function createParticles(x, y, color) {
+            const particleCount = 8;
+
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = `${x}px`;
+                particle.style.top = `${y}px`;
+                particle.style.width = `${8 + Math.random() * 8}px`;
+                particle.style.height = particle.style.width;
+                particle.style.background = color;
+
+                const angle = (Math.PI * 2 * i) / particleCount;
+                const distance = 50 + Math.random() * 50;
+                const tx = Math.cos(angle) * distance;
+                const ty = Math.sin(angle) * distance;
+
+                particle.style.setProperty('--tx', `${tx}px`);
+                particle.style.setProperty('--ty', `${ty}px`);
+
+                document.body.appendChild(particle);
+
+                setTimeout(() => particle.remove(), 600);
+            }
+        }
+
+        // 更新连击
+        function updateCombo() {
+            gameState.combo++;
+            comboCount.textContent = gameState.combo;
+            comboDisplay.classList.add('active');
+
+            setTimeout(() => {
+                comboDisplay.classList.remove('active');
+            }, 500);
+
+            if (currentLevel.type !== 'endless') {
+                gameState.score += 10 * gameState.combo;
+            }
+            scoreDisplay.textContent = `分数: ${gameState.score}`;
+        }
+
+        // 关卡完成
+        function levelComplete() {
+            gameState.isPlaying = false;
+            clearInterval(gameState.timerInterval);
+
+            // 标记关卡完成
+            currentLevel.completed = true;
+            const nextLevel = levels.find(l => l.id === currentLevel.id + 1);
+            if (nextLevel) {
+                nextLevel.unlocked = true;
+            }
+
+            updateProgress();
+
+            // 显示完成弹窗
+            modalTitle.textContent = '恭喜通关!';
+            modalTitle.style.color = '#00ff88';
+            const elapsed = Math.floor((Date.now() - gameState.startTime) / 1000);
+            modalText.innerHTML = `
+                完成时间: ${elapsed}秒<br>
+                最高连击: ${gameState.combo}<br>
+                总得分: ${gameState.score}
+            `;
+            modalRestartBtn.style.display = 'inline-block';
+            modalRestartBtn.textContent = '重玩本关';
+            modalBtn.textContent = nextLevel ? '下一关' : '完成游戏';
+            modal.classList.add('active');
+        }
+
+        // 游戏结束
+        function gameOver(completed) {
+            gameState.isPlaying = false;
+            clearInterval(gameState.timerInterval);
+
+            modalTitle.textContent = '时间到!';
+            modalTitle.style.color = '#ff6b6b';
+            modalText.textContent = `你完成了 ${gameState.targetsFound}/${currentLevel.targetCount} 个目标`;
+            modalRestartBtn.style.display = 'none';
+            modalBtn.textContent = '返回列表';
+            modal.classList.add('active');
+        }
+
+        // 模态框按钮事件
+        modalBtn.addEventListener('click', () => {
+            modal.classList.remove('active');
+
+            if (modalBtn.textContent === '下一关') {
+                const nextIndex = levels.findIndex(l => l.id === currentLevel.id + 1);
+                if (nextIndex !== -1) {
+                    startLevel(nextIndex);
+                }
+            } else if (modalBtn.textContent === '完成游戏') {
+                returnToLevelSelect();
+            } else if (modalBtn.textContent === '重试') {
+                const currentIndex = levels.findIndex(l => l.id === currentLevel.id);
+                startLevel(currentIndex);
+            } else {
+                returnToLevelSelect();
+            }
+        });
+
+        // 返回关卡选择
+        function returnToLevelSelect() {
+            gameState.isPlaying = false;
+            clearInterval(gameState.timerInterval);
+            clearInterval(endlessSpawnInterval);
+            gameArea.style.display = 'none';
+            levelSelect.style.display = 'flex';
+            restartBtn.style.display = 'none';
+            backBtn.style.display = 'none';
+            endGameBtn.style.display = 'none';
+            scoreDisplay.style.display = 'none';
+            document.querySelector('.progressBar').style.display = 'block';
+            renderLevelSelect();
+        }
+
+        function restartLevel() {
+            gameState.isPlaying = false;
+            clearInterval(gameState.timerInterval);
+            clearInterval(endlessSpawnInterval);
+            const currentIndex = levels.findIndex(l => l.id === currentLevel.id);
+            startLevel(currentIndex);
+        }
+
+        // 初始化游戏
+        initGame();
+    </script>
+</body>
+
+</html>

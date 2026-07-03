@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>拯救地球，从我做起</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #000;
+            overflow: hidden;
+            font-family: 'Arial', sans-serif;
+        }
+
+        canvas {
+            display: block;
+        }
+
+        #menu {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: white;
+            z-index: 100;
+        }
+
+        #menu h1 {
+            font-size: 48px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px #00ffff;
+            animation: glow 2s infinite;
+        }
+
+        @keyframes glow {
+            0%, 100% { text-shadow: 0 0 20px #00ffff; }
+            50% { text-shadow: 0 0 40px #00ffff, 0 0 60px #00ff00; }
+        }
+
+        #menu p {
+            font-size: 18px;
+            margin-bottom: 30px;
+            opacity: 0.8;
+        }
+
+        .difficulty-btn {
+            display: block;
+            width: 200px;
+            padding: 15px 30px;
+            margin: 10px auto;
+            font-size: 20px;
+            font-weight: bold;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .difficulty-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 30px currentColor;
+        }
+
+        #btn-easy {
+            background: linear-gradient(135deg, #00ff00, #00cc00);
+            color: white;
+        }
+
+        #btn-hard {
+            background: linear-gradient(135deg, #ffaa00, #ff6600);
+            color: white;
+        }
+
+        #btn-hell {
+            background: linear-gradient(135deg, #ff0000, #990000);
+            color: white;
+        }
+
+        #game-ui {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            font-size: 20px;
+            z-index: 100;
+        }
+
+        #hp-bar {
+            width: 200px;
+            height: 20px;
+            background: #333;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 5px;
+            border: 2px solid #fff;
+        }
+
+        #hp-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00ff00, #ffff00, #ff0000);
+            transition: width 0.3s;
+        }
+
+        #score {
+            margin-top: 10px;
+            font-weight: bold;
+        }
+
+        #target-indicator {
+            margin-top: 10px;
+            font-size: 24px;
+            color: #00ffff;
+            min-height: 30px;
+        }
+
+        #game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: white;
+            z-index: 200;
+            display: none;
+        }
+
+        #game-over h2 {
+            font-size: 48px;
+            margin-bottom: 20px;
+            color: #ff0000;
+            text-shadow: 0 0 30px #ff0000;
+        }
+
+        #game-over p {
+            font-size: 24px;
+            margin-bottom: 30px;
+        }
+
+        #game-over span {
+            color: #00ffff;
+            font-weight: bold;
+        }
+
+        #btn-restart {
+            padding: 15px 40px;
+            font-size: 20px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #00ffff, #0088ff);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        #btn-restart:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 30px #00ffff;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+    
+    <div id="menu">
+        <h1>🚀 拯救地球，从我做起！</h1>
+        <p>输入陨石上的字母消灭它们，保护地球！</p>
+        <button class="difficulty-btn" id="btn-easy">🌱 简单模式</button>
+        <button class="difficulty-btn" id="btn-hard">🔥 困难模式</button>
+        <button class="difficulty-btn" id="btn-hell">💀 地狱模式</button>
+    </div>
+
+    <div id="game-ui">
+        <div>HP: <span id="hp-text">5</span></div>
+        <div id="hp-bar">
+            <div id="hp-fill" style="width: 100%;"></div>
+        </div>
+        <div id="score">得分: 0</div>
+        <div id="target-indicator">目标: -</div>
+    </div>
+
+    <div id="game-over">
+        <h2>💥 GAME OVER 💥</h2>
+        <p>地球被摧毁了！</p>
+        <p>最终得分: <span id="final-score">0</span></p>
+        <button id="btn-restart">🔄 重新开始</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        const menu = document.getElementById('menu');
+        const gameUI = document.getElementById('game-ui');
+        const gameOver = document.getElementById('game-over');
+        const hpText = document.getElementById('hp-text');
+        const hpFill = document.getElementById('hp-fill');
+        const scoreText = document.getElementById('score');
+        const targetIndicator = document.getElementById('target-indicator');
+        const finalScore = document.getElementById('final-score');
+
+        let canvasWidth, canvasHeight;
+        let gameState = 'menu';
+        let score = 0;
+        let hp = 5;
+        let difficulty = 'easy';
+        
+        let meteorites = [];
+        let bullets = [];
+        let stars = [];
+        let explosions = [];
+        
+        let targetMeteorite = null;
+        let typedProgress = '';
+        
+        let spawnTimer = 0;
+        let spawnInterval = 2000;
+        
+        let audioContext = null;
+        
+        function initAudio() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioContext.state === 'suspended') {
+                audioContext.resume();
+            }
+        }
+        
+        function playMeteorDestroySound() {
+            initAudio();
+            const duration = 0.3;
+            
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.type = 'sawtooth';
+            oscillator.frequency.setValueAtTime(200, audioContext.currentTime);
+            oscillator.frequency.exponentialRampToValueAtTime(50, audioContext.currentTime + duration);
+            
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + duration);
+            
+            const noiseBuffer = audioContext.createBuffer(1, audioContext.sampleRate * duration, audioContext.sampleRate);
+            const noiseData = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < noiseData.length; i++) {
+                noiseData[i] = Math.random() * 2 - 1;
+            }
+            
+            const noiseSource = audioContext.createBufferSource();
+            noiseSource.buffer = noiseBuffer;
+            
+            const noiseFilter = audioContext.createBiquadFilter();
+            noiseFilter.type = 'lowpass';
+            noiseFilter.frequency.setValueAtTime(1000, audioContext.currentTime);
+            noiseFilter.frequency.exponentialRampToValueAtTime(100, audioContext.currentTime + duration);
+            
+            const noiseGain = audioContext.createGain();
+            noiseGain.gain.setValueAtTime(0.2, audioContext.currentTime);
+            noiseGain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+            
+            noiseSource.connect(noiseFilter);
+            noiseFilter.connect(noiseGain);
+            noiseGain.connect(audioContext.destination);
+            
+            noiseSource.start(audioContext.currentTime);
+        }
+        
+        function playEarthHitSound() {
+            initAudio();
+            const duration = 0.5;
+            
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(100, audioContext.currentTime);
+            oscillator.frequency.exponentialRampToValueAtTime(30, audioContext.currentTime + duration);
+            
+            gainNode.gain.setValueAtTime(0.5, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + duration);
+            
+            const noiseBuffer = audioContext.createBuffer(1, audioContext.sampleRate * duration, audioContext.sampleRate);
+            const noiseData = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < noiseData.length; i++) {
+                noiseData[i] = Math.random() * 2 - 1;
+            }
+            
+            const noiseSource = audioContext.createBufferSource();
+            noiseSource.buffer = noiseBuffer;
+            
+            const noiseFilter = audioContext.createBiquadFilter();
+            noiseFilter.type = 'lowpass';
+            noiseFilter.frequency.setValueAtTime(500, audioContext.currentTime);
+            noiseFilter.frequency.exponentialRampToValueAtTime(50, audioContext.currentTime + duration);
+            
+            const noiseGain = audioContext.createGain();
+            noiseGain.gain.setValueAtTime(0.3, audioContext.currentTime);
+            noiseGain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+            
+            noiseSource.connect(noiseFilter);
+            noiseFilter.connect(noiseGain);
+            noiseGain.connect(audioContext.destination);
+            
+            noiseSource.start(audioContext.currentTime);
+        }
+        
+        const words = [
+            'cat', 'dog', 'sun', 'moon', 'star', 'tree', 'fish', 'bird', 'book', 'door',
+            'hand', 'foot', 'fire', 'water', 'wind', 'rain', 'snow', 'leaf', 'rock', 'sand',
+            'wave', 'cloud', 'storm', 'light', 'night', 'day', 'time', 'space', 'earth', 'mars',
+            'venus', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'comet', 'asteroid'
+        ];
+        
+        const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+        const difficultySettings = {
+            easy: { spawnInterval: 2000, speed: 2, largeChance: 0 },
+            hard: { spawnInterval: 1200, speed: 4, largeChance: 0.25, breakLarge: false },
+            hell: { spawnInterval: 800, speed: 6, largeChance: 0.35, breakLarge: true }
+        };
+
+        function resizeCanvas() {
+            canvasWidth = window.innerWidth;
+            canvasHeight = window.innerHeight;
+            canvas.width = canvasWidth;
+            canvas.height = canvasHeight;
+            initStars();
+        }
+
+        function initStars() {
+            stars = [];
+            for (let i = 0; i < 100; i++) {
+                stars.push({
+                    x: Math.random() * canvasWidth,
+                    y: Math.random() * canvasHeight,
+                    size: Math.random() * 2 + 0.5,
+                    speed: Math.random() * 2 + 0.5,
+                    brightness: Math.random()
+                });
+            }
+        }
+
+        function createMeteorite(isLarge = false) {
+            const settings = difficultySettings[difficulty];
+            const x = Math.random() * (canvasWidth - 100) + 50;
+            const y = -50;
+            const text = isLarge ? words[Math.floor(Math.random() * words.length)].toUpperCase() 
+                                 : letters[Math.floor(Math.random() * letters.length)];
+            
+            const earthX = canvasWidth / 2;
+            const earthY = canvasHeight - 50;
+            const angle = Math.atan2(earthY - y, earthX - x);
+            let speed = settings.speed + Math.random() * 2;
+            if (isLarge) {
+                speed = speed / 10;
+            }
+            
+            return {
+                x: x,
+                y: y,
+                text: text,
+                typedIndex: 0,
+                isLarge: isLarge,
+                speed: speed,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed,
+                size: isLarge ? 50 : 30,
+                rotation: Math.random() * Math.PI * 2,
+                rotationSpeed: (Math.random() - 0.5) * 0.1,
+                color: isLarge ? '#ff6600' : '#ffaa00',
+                alive: true,
+                hitFlash: 0
+            };
+        }
+
+        function createBullet(target) {
+            return {
+                x: canvasWidth / 2,
+                y: canvasHeight - 80,
+                target: target,
+                speed: 15,
+                alive: true,
+                isFinal: false
+            };
+        }
+
+        function createExplosion(x, y, size = 30, color = '#ffff00') {
+            return {
+                x: x,
+                y: y,
+                size: size,
+                maxSize: size * 2,
+                alpha: 1,
+                color: color
+            };
+        }
+
+        function spawnMeteorites() {
+            const settings = difficultySettings[difficulty];
+            spawnTimer += 16;
+            
+            const hasLargeMeteorite = meteorites.some(m => m.isLarge && m.alive);
+            
+            if (spawnTimer >= spawnInterval) {
+                spawnTimer = 0;
+                
+                if (hasLargeMeteorite) {
+                    return;
+                }
+                
+                const isLarge = Math.random() < settings.largeChance;
+                meteorites.push(createMeteorite(isLarge));
+            }
+        }
+
+        function updateStars() {
+            stars.forEach(star => {
+                star.y += star.speed;
+                if (star.y > canvasHeight) {
+                    star.y = 0;
+                    star.x = Math.random() * canvasWidth;
+                }
+                star.brightness = (Math.sin(Date.now() * 0.003 + star.x) + 1) / 2;
+            });
+        }
+
+        function updateMeteorites() {
+            for (let i = meteorites.length - 1; i >= 0; i--) {
+                const m = meteorites[i];
+                m.x += m.vx;
+                m.y += m.vy;
+                m.rotation += m.rotationSpeed;
+                
+                if (m.hitFlash > 0) m.hitFlash -= 0.1;
+                
+                const earthX = canvasWidth / 2;
+                const earthY = canvasHeight - 50;
+                const distToEarth = Math.sqrt((m.x - earthX) ** 2 + (m.y - earthY) ** 2);
+                
+                if (distToEarth < 45) {
+                    meteorites.splice(i, 1);
+                    if (m.alive) {
+                        takeDamage();
+                    }
+                } else if (m.y > canvasHeight + 50 || m.x < -50 || m.x > canvasWidth + 50) {
+                    meteorites.splice(i, 1);
+                }
+            }
+        }
+
+        function updateBullets() {
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                const b = bullets[i];
+                
+                if (!b.target || !b.target.alive) {
+                    bullets.splice(i, 1);
+                    continue;
+                }
+                
+                const targetX = b.target.x;
+                const targetY = b.target.y;
+                const dx = targetX - b.x;
+                const dy = targetY - b.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                
+                if (dist < b.target.size) {
+                    explosions.push(createExplosion(targetX, targetY, 20));
+                    
+                    if (b.isFinal) {
+                        destroyMeteorite(b.target);
+                    } else {
+                        b.target.hitFlash = 0.8;
+                    }
+                    
+                    bullets.splice(i, 1);
+                } else {
+                    b.x += (dx / dist) * b.speed;
+                    b.y += (dy / dist) * b.speed;
+                }
+            }
+        }
+
+        function destroyMeteorite(m) {
+            if (!m.alive) return;
+            
+            score += m.isLarge ? 100 : 50;
+            scoreText.textContent = `得分: ${score}`;
+            explosions.push(createExplosion(m.x, m.y, m.size));
+            playMeteorDestroySound();
+            
+            if (m.isLarge && difficultySettings[difficulty].breakLarge) {
+                breakLargeMeteorite(m);
+            }
+            
+            m.alive = false;
+            
+            const index = meteorites.indexOf(m);
+            if (index !== -1) {
+                meteorites.splice(index, 1);
+            }
+            
+            if (targetMeteorite === m) {
+                targetMeteorite = null;
+                typedProgress = '';
+            }
+        }
+
+        function updateExplosions() {
+            for (let i = explosions.length - 1; i >= 0; i--) {
+                const e = explosions[i];
+                e.size += 2;
+                e.alpha -= 0.03;
+                
+                if (e.alpha <= 0) {
+                    explosions.splice(i, 1);
+                }
+            }
+        }
+
+        function takeDamage() {
+            hp--;
+            hpText.textContent = hp;
+            hpFill.style.width = `${(hp / 5) * 100}%`;
+            
+            explosions.push(createExplosion(canvasWidth / 2, canvasHeight - 60, 100, '#ff0000'));
+            playEarthHitSound();
+            
+            if (hp <= 0) {
+                gameOverScreen();
+            }
+        }
+
+        function breakLargeMeteorite(m) {
+            const chars = m.text.split('');
+            const earthX = canvasWidth / 2;
+            const earthY = canvasHeight - 50;
+            
+            chars.forEach((char, index) => {
+                const baseAngle = Math.atan2(earthY - m.y, earthX - m.x);
+                const spreadAngle = ((index / chars.length) - 0.5) * Math.PI * 0.5;
+                const angle = baseAngle + spreadAngle;
+                const speed = 4 + Math.random() * 2;
+                
+                const fragment = {
+                    x: m.x,
+                    y: m.y,
+                    text: char,
+                    typedIndex: 0,
+                    isLarge: false,
+                    speed: speed,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    size: 25,
+                    rotation: Math.random() * Math.PI * 2,
+                    rotationSpeed: (Math.random() - 0.5) * 0.15,
+                    color: '#ffcc00',
+                    alive: true,
+                    hitFlash: 0
+                };
+                meteorites.push(fragment);
+            });
+        }
+
+        function handleInput(key) {
+            if (gameState !== 'playing') return;
+            
+            const upperKey = key.toUpperCase();
+            
+            const matchingSmallMeteorites = meteorites.filter(m => 
+                m.alive && !m.isLarge && m.text === upperKey
+            );
+            
+            if (matchingSmallMeteorites.length > 0) {
+                matchingSmallMeteorites.forEach(m => {
+                    const bullet = createBullet(m);
+                    bullet.isFinal = true;
+                    bullets.push(bullet);
+                });
+                
+                if (targetMeteorite && !targetMeteorite.alive) {
+                    findTarget(upperKey);
+                }
+                return;
+            }
+            
+            if (!targetMeteorite || !targetMeteorite.alive) {
+                findTarget(upperKey);
+            }
+            
+            if (targetMeteorite && targetMeteorite.alive) {
+                const expectedChar = targetMeteorite.text[targetMeteorite.typedIndex];
+                
+                if (upperKey === expectedChar) {
+                    targetMeteorite.typedIndex++;
+                    
+                    if (targetMeteorite.typedIndex >= targetMeteorite.text.length) {
+                        const bullet = createBullet(targetMeteorite);
+                        bullet.isFinal = true;
+                        bullets.push(bullet);
+                        typedProgress = '';
+                    } else {
+                        bullets.push(createBullet(targetMeteorite));
+                        typedProgress = targetMeteorite.text.substring(0, targetMeteorite.typedIndex);
+                    }
+                } else {
+                    targetMeteorite.hitFlash = 1;
+                    findTarget(upperKey);
+                }
+            }
+        }
+
+        function findTarget(startChar) {
+            let bestTarget = null;
+            let bestPriority = -1;
+            
+            meteorites.forEach(m => {
+                if (!m.alive) return;
+                
+                const targetChar = m.text[m.typedIndex];
+                if (targetChar !== startChar) return;
+                
+                const priority = m.y;
+                
+                if (priority > bestPriority) {
+                    bestPriority = priority;
+                    bestTarget = m;
+                }
+            });
+            
+            targetMeteorite = bestTarget;
+            if (targetMeteorite) {
+                typedProgress = targetMeteorite.text.substring(0, targetMeteorite.typedIndex);
+            } else {
+                typedProgress = '';
+            }
+        }
+
+        function drawStars() {
+            stars.forEach(star => {
+                ctx.beginPath();
+                ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 255, 255, ${0.3 + star.brightness * 0.7})`;
+                ctx.fill();
+            });
+        }
+
+        function drawEarth() {
+            const centerX = canvasWidth / 2;
+            const centerY = canvasHeight - 50;
+            
+            const glowGradient = ctx.createRadialGradient(centerX, centerY, 30, centerX, centerY, 60);
+            glowGradient.addColorStop(0, 'rgba(0, 150, 255, 0.3)');
+            glowGradient.addColorStop(0.5, 'rgba(0, 100, 200, 0.1)');
+            glowGradient.addColorStop(1, 'rgba(0, 50, 150, 0)');
+            
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 60, 0, Math.PI * 2);
+            ctx.fillStyle = glowGradient;
+            ctx.fill();
+            
+            const atmosphereGradient = ctx.createRadialGradient(centerX - 10, centerY - 10, 0, centerX, centerY, 45);
+            atmosphereGradient.addColorStop(0, 'rgba(100, 200, 255, 0.4)');
+            atmosphereGradient.addColorStop(0.7, 'rgba(50, 150, 255, 0.2)');
+            atmosphereGradient.addColorStop(1, 'rgba(0, 100, 200, 0)');
+            
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 45, 0, Math.PI * 2);
+            ctx.fillStyle = atmosphereGradient;
+            ctx.fill();
+            
+            const earthGradient = ctx.createRadialGradient(centerX - 15, centerY - 15, 0, centerX, centerY, 40);
+            earthGradient.addColorStop(0, '#4aa3ff');
+            earthGradient.addColorStop(0.3, '#1a75cc');
+            earthGradient.addColorStop(0.5, '#0d4f99');
+            earthGradient.addColorStop(1, '#052e5c');
+            
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 40, 0, Math.PI * 2);
+            ctx.fillStyle = earthGradient;
+            ctx.fill();
+            
+            ctx.beginPath();
+            ctx.moveTo(centerX - 25, centerY - 20);
+            ctx.bezierCurveTo(centerX - 15, centerY - 25, centerX - 5, centerY - 20, centerX, centerY - 15);
+            ctx.bezierCurveTo(centerX + 5, centerY - 10, centerX + 15, centerY - 5, centerX + 20, centerY);
+            ctx.bezierCurveTo(centerX + 15, centerY + 5, centerX + 5, centerY + 10, centerX - 10, centerY + 15);
+            ctx.bezierCurveTo(centerX - 20, centerY + 10, centerX - 30, centerY + 5, centerX - 30, centerY - 5);
+            ctx.bezierCurveTo(centerX - 30, centerY - 15, centerX - 25, centerY - 20, centerX - 25, centerY - 20);
+            ctx.fillStyle = '#2d8a4e';
+            ctx.fill();
+            
+            ctx.beginPath();
+            ctx.moveTo(centerX + 15, centerY - 25);
+            ctx.bezierCurveTo(centerX + 25, centerY - 25, centerX + 30, centerY - 15, centerX + 25, centerY - 10);
+            ctx.bezierCurveTo(centerX + 20, centerY - 5, centerX + 15, centerY, centerX + 10, centerY - 5);
+            ctx.bezierCurveTo(centerX + 5, centerY - 15, centerX + 10, centerY - 25, centerX + 15, centerY - 25);
+            ctx.fillStyle = '#3a9d63';
+            ctx.fill();
+            
+            ctx.beginPath();
+            ctx.moveTo(centerX - 30, centerY + 10);
+            ctx.bezierCurveTo(centerX - 25, centerY + 15, centerX - 20, centerY + 12, centerX - 15, centerY + 18);
+            ctx.bezierCurveTo(centerX - 10, centerY + 22, centerX - 5, centerY + 18, centerX, centerY + 20);
+            ctx.bezierCurveTo(centerX - 5, centerY + 25, centerX - 15, centerY + 28, centerX - 25, centerY + 25);
+            ctx.bezierCurveTo(centerX - 30, centerY + 22, centerX - 35, centerY + 15, centerX - 30, centerY + 10);
+            ctx.fillStyle = '#267a44';
+            ctx.fill();
+            
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 40, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(100, 200, 255, 0.6)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+
+        function drawMeteorites() {
+            meteorites.forEach(m => {
+                if (!m.alive) return;
+                
+                ctx.save();
+                ctx.translate(m.x, m.y);
+                
+                const tailAngle = Math.atan2(m.vy, m.vx) + Math.PI;
+                const tailLength = m.size * 3;
+                
+                const tailGradient = ctx.createLinearGradient(0, 0, Math.cos(tailAngle) * tailLength, Math.sin(tailAngle) * tailLength);
+                tailGradient.addColorStop(0, 'rgba(255, 180, 100, 0.9)');
+                tailGradient.addColorStop(0.2, 'rgba(255, 120, 50, 0.6)');
+                tailGradient.addColorStop(0.5, 'rgba(200, 80, 30, 0.3)');
+                tailGradient.addColorStop(1, 'rgba(100, 40, 10, 0)');
+                
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                const perpAngle = tailAngle + Math.PI / 2;
+                ctx.lineTo(Math.cos(tailAngle) * tailLength * 0.2 + Math.cos(perpAngle) * m.size * 0.4, 
+                           Math.sin(tailAngle) * tailLength * 0.2 + Math.sin(perpAngle) * m.size * 0.4);
+                ctx.lineTo(Math.cos(tailAngle) * tailLength, Math.sin(tailAngle) * tailLength);
+                ctx.lineTo(Math.cos(tailAngle) * tailLength * 0.2 - Math.cos(perpAngle) * m.size * 0.4, 
+                           Math.sin(tailAngle) * tailLength * 0.2 - Math.cos(perpAngle) * m.size * 0.4);
+                ctx.closePath();
+                ctx.fillStyle = tailGradient;
+                ctx.fill();
+                
+                for (let i = 1; i <= 3; i++) {
+                    const smokeLength = tailLength * (0.3 + i * 0.2);
+                    const smokeWidth = m.size * (0.3 + i * 0.15);
+                    const smokeAlpha = 0.3 - i * 0.08;
+                    
+                    ctx.beginPath();
+                    ctx.ellipse(
+                        Math.cos(tailAngle) * smokeLength * 0.7,
+                        Math.sin(tailAngle) * smokeLength * 0.7,
+                        smokeWidth * 0.6,
+                        smokeWidth,
+                        tailAngle,
+                        0,
+                        Math.PI * 2
+                    );
+                    ctx.fillStyle = `rgba(200, 150, 100, ${smokeAlpha})`;
+                    ctx.fill();
+                }
+                
+                ctx.rotate(m.rotation);
+                
+                const glowGradient = ctx.createRadialGradient(0, 0, 0, 0, 0, m.size * 1.5);
+                glowGradient.addColorStop(0, 'rgba(255, 200, 100, 0.6)');
+                glowGradient.addColorStop(0.5, 'rgba(255, 100, 50, 0.2)');
+                glowGradient.addColorStop(1, 'rgba(200, 50, 0, 0)');
+                
+                ctx.beginPath();
+                ctx.arc(0, 0, m.size * 1.5, 0, Math.PI * 2);
+                ctx.fillStyle = glowGradient;
+                ctx.fill();
+                
+                ctx.beginPath();
+                const numVertices = m.isLarge ? 8 : 6;
+                for (let i = 0; i < numVertices; i++) {
+                    const angle = (i / numVertices) * Math.PI * 2;
+                    const radiusVariation = 0.7 + Math.sin(i * 3.5) * 0.3;
+                    const r = m.size * radiusVariation;
+                    if (i === 0) ctx.moveTo(Math.cos(angle) * r, Math.sin(angle) * r);
+                    else ctx.lineTo(Math.cos(angle) * r, Math.sin(angle) * r);
+                }
+                ctx.closePath();
+                
+                const meteorGradient = ctx.createRadialGradient(-m.size * 0.3, -m.size * 0.3, 0, 0, 0, m.size);
+                if (m.isLarge) {
+                    meteorGradient.addColorStop(0, '#ffcc80');
+                    meteorGradient.addColorStop(0.4, '#ff6600');
+                    meteorGradient.addColorStop(0.7, '#cc4400');
+                    meteorGradient.addColorStop(1, '#662200');
+                } else {
+                    meteorGradient.addColorStop(0, '#ffeebb');
+                    meteorGradient.addColorStop(0.4, '#ffaa00');
+                    meteorGradient.addColorStop(0.7, '#cc6600');
+                    meteorGradient.addColorStop(1, '#552200');
+                }
+                
+                ctx.fillStyle = meteorGradient;
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(255, 150, 100, 0.5)';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                
+                for (let i = 0; i < (m.isLarge ? 3 : 2); i++) {
+                    const spotAngle = (i / (m.isLarge ? 3 : 2)) * Math.PI * 2 + 0.5;
+                    const spotRadius = m.size * (0.15 + Math.random() * 0.1);
+                    const spotX = Math.cos(spotAngle) * m.size * 0.5;
+                    const spotY = Math.sin(spotAngle) * m.size * 0.5;
+                    
+                    ctx.beginPath();
+                    ctx.arc(spotX, spotY, spotRadius, 0, Math.PI * 2);
+                    const spotGradient = ctx.createRadialGradient(spotX, spotY, 0, spotX, spotY, spotRadius);
+                    spotGradient.addColorStop(0, 'rgba(200, 100, 50, 0.6)');
+                    spotGradient.addColorStop(1, 'rgba(100, 50, 30, 0)');
+                    ctx.fillStyle = spotGradient;
+                    ctx.fill();
+                }
+                
+                if (m.hitFlash > 0) {
+                    ctx.beginPath();
+                    ctx.arc(0, 0, m.size * 1.3, 0, Math.PI * 2);
+                    ctx.strokeStyle = `rgba(255, 255, 255, ${m.hitFlash})`;
+                    ctx.lineWidth = 4;
+                    ctx.stroke();
+                }
+                
+                ctx.rotate(-m.rotation);
+                ctx.translate(-m.x, -m.y);
+                
+                ctx.font = `bold ${m.isLarge ? 18 : 22}px Arial`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                
+                for (let i = 0; i < m.text.length; i++) {
+                    const charX = m.x + (i - m.text.length / 2 + 0.5) * (m.isLarge ? 18 : 14);
+                    
+                    if (i < m.typedIndex) {
+                        ctx.fillStyle = '#00ff88';
+                        ctx.shadowColor = '#00ff88';
+                        ctx.shadowBlur = 8;
+                    } else if (i === m.typedIndex) {
+                        ctx.fillStyle = '#ffffff';
+                        ctx.shadowColor = '#00ffff';
+                        ctx.shadowBlur = 12;
+                    } else {
+                        ctx.fillStyle = '#e0e0e0';
+                        ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+                        ctx.shadowBlur = 4;
+                    }
+                    
+                    ctx.strokeStyle = '#000000';
+                    ctx.lineWidth = m.isLarge ? 3 : 4;
+                    ctx.strokeText(m.text[i], charX, m.y);
+                    ctx.fillText(m.text[i], charX, m.y);
+                    ctx.shadowBlur = 0;
+                }
+                
+                if (m === targetMeteorite) {
+                    ctx.beginPath();
+                    ctx.arc(m.x, m.y, m.size + 12, 0, Math.PI * 2);
+                    ctx.strokeStyle = '#00ffff';
+                    ctx.lineWidth = 2;
+                    ctx.setLineDash([8, 5]);
+                    ctx.shadowColor = '#00ffff';
+                    ctx.shadowBlur = 10;
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    ctx.shadowBlur = 0;
+                }
+                
+                ctx.restore();
+            });
+        }
+
+        function drawBullets() {
+            bullets.forEach(b => {
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, 5, 0, Math.PI * 2);
+                ctx.fillStyle = '#00ffff';
+                ctx.fill();
+                
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, 8, 0, Math.PI * 2);
+                ctx.strokeStyle = 'rgba(0, 255, 255, 0.5)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            });
+        }
+
+        function drawExplosions() {
+            explosions.forEach(e => {
+                ctx.beginPath();
+                ctx.arc(e.x, e.y, e.size, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 255, 0, ${e.alpha})`;
+                ctx.fill();
+                
+                ctx.beginPath();
+                ctx.arc(e.x, e.y, e.size * 0.6, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 100, 0, ${e.alpha})`;
+                ctx.fill();
+                
+                ctx.beginPath();
+                ctx.arc(e.x, e.y, e.size * 0.3, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 255, 255, ${e.alpha})`;
+                ctx.fill();
+            });
+        }
+
+        function updateTargetIndicator() {
+            if (targetMeteorite && targetMeteorite.alive) {
+                const progress = targetMeteorite.text.substring(0, targetMeteorite.typedIndex);
+                const remaining = targetMeteorite.text.substring(targetMeteorite.typedIndex);
+                targetIndicator.innerHTML = `目标: <span style="color:#00ff00">${progress}</span><span style="color:#ffffff">${remaining}</span>`;
+            } else {
+                targetIndicator.textContent = '目标: -';
+            }
+        }
+
+        function gameLoop() {
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+            
+            if (gameState === 'playing') {
+                updateStars();
+                spawnMeteorites();
+                updateMeteorites();
+                updateBullets();
+                updateExplosions();
+                updateTargetIndicator();
+            } else {
+                updateStars();
+            }
+            
+            drawStars();
+            drawEarth();
+            
+            if (gameState === 'playing') {
+                drawMeteorites();
+                drawBullets();
+                drawExplosions();
+            }
+            
+            requestAnimationFrame(gameLoop);
+        }
+
+        function startGame(selectedDifficulty) {
+            difficulty = selectedDifficulty;
+            score = 0;
+            hp = 5;
+            meteorites = [];
+            bullets = [];
+            explosions = [];
+            targetMeteorite = null;
+            typedProgress = '';
+            spawnTimer = 0;
+            
+            hpText.textContent = hp;
+            hpFill.style.width = '100%';
+            scoreText.textContent = '得分: 0';
+            targetIndicator.textContent = '目标: -';
+            
+            menu.style.display = 'none';
+            gameOver.style.display = 'none';
+            gameUI.style.display = 'block';
+            
+            gameState = 'playing';
+        }
+
+        function gameOverScreen() {
+            gameState = 'gameover';
+            finalScore.textContent = score;
+            gameOver.style.display = 'block';
+            gameUI.style.display = 'none';
+        }
+
+        document.getElementById('btn-easy').addEventListener('click', () => startGame('easy'));
+        document.getElementById('btn-hard').addEventListener('click', () => startGame('hard'));
+        document.getElementById('btn-hell').addEventListener('click', () => startGame('hell'));
+        document.getElementById('btn-restart').addEventListener('click', () => {
+            menu.style.display = 'block';
+            gameOver.style.display = 'none';
+            gameState = 'menu';
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key.length === 1 && /[a-zA-Z]/.test(e.key)) {
+                e.preventDefault();
+                handleInput(e.key);
+            }
+        });
+
+        window.addEventListener('resize', resizeCanvas);
+        
+        resizeCanvas();
+        gameLoop();
+    </script>
+</body>
+</html>
