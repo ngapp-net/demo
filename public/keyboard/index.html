@@ -82,6 +82,11 @@
             color: white;
         }
 
+        #btn-exit {
+            background: linear-gradient(135deg, #666666, #333333);
+            color: white;
+        }
+
         #game-ui {
             position: absolute;
             top: 20px;
@@ -174,6 +179,7 @@
         <button class="difficulty-btn" id="btn-easy">🌱 简单模式</button>
         <button class="difficulty-btn" id="btn-hard">🔥 困难模式</button>
         <button class="difficulty-btn" id="btn-hell">💀 地狱模式</button>
+        <button class="difficulty-btn" id="btn-exit">🚪 退出游戏</button>
     </div>
 
     <div id="game-ui">
@@ -996,6 +1002,13 @@
         document.getElementById('btn-easy').addEventListener('click', () => startGame('easy'));
         document.getElementById('btn-hard').addEventListener('click', () => startGame('hard'));
         document.getElementById('btn-hell').addEventListener('click', () => startGame('hell'));
+        document.getElementById('btn-exit').addEventListener('click', () => {
+            if (window.history.length > 0) {
+                window.history.back();
+            } else {
+                window.close();
+            }
+        });
         document.getElementById('btn-restart').addEventListener('click', () => {
             menu.style.display = 'block';
             gameOver.style.display = 'none';

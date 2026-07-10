@@ -14,7 +14,7 @@
 
         body {
             overflow: hidden;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: monospace, 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background: linear-gradient(135deg, #0c0c0c 0%, #1a1a2e 50%, #16213e 100%);
             min-height: 100vh;
             display: flex;
@@ -36,7 +36,7 @@
             font-size: 2.5rem;
             font-weight: bold;
             margin-bottom: 10px;
-            background: linear-gradient(90deg, #00f5ff, #ff00ff, #00ff88);
+            background: linear-gradient(90deg, #00f5ff, #00f5ff, #00ff88);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
             background-clip: text;
@@ -61,6 +61,12 @@
             border-radius: 20px;
             border: 2px solid rgba(0, 245, 255, 0.3);
             box-shadow: 0 0 30px rgba(0, 245, 255, 0.1), inset 0 0 30px rgba(0, 245, 255, 0.05);
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            white-space: nowrap;
         }
 
         .target-letter {
@@ -72,6 +78,14 @@
             background-clip: text;
             animation: letterPulse 1s ease-in-out infinite;
             text-shadow: 0 0 50px rgba(0, 245, 255, 0.8);
+        }
+
+        .target-letter-lower {
+            font-size: 4rem;
+            font-weight: bold;
+            color: rgba(255, 255, 255, 0.6);
+            animation: letterPulse 1s ease-in-out infinite;
+            text-shadow: 0 0 30px rgba(0, 245, 255, 0.5);
         }
 
         @keyframes letterPulse {
@@ -138,7 +152,7 @@
             width: 60px;
             height: 60px;
             display: flex;
-            flex-direction: column;
+            flex-direction: row;
             align-items: center;
             justify-content: center;
             background: linear-gradient(180deg, #2a2a4a 0%, #1a1a3a 100%);
@@ -148,6 +162,7 @@
             transition: all 0.2s ease;
             position: relative;
             overflow: hidden;
+            line-height: 18px;
         }
 
         .key::before {
@@ -172,21 +187,23 @@
             box-shadow: 0 2px 5px rgba(0, 245, 255, 0.1);
         }
 
-        .key.upper {
+        .key .upper {
             font-size: 1rem;
             font-weight: bold;
             color: #fff;
             text-shadow: 0 0 5px rgba(0, 245, 255, 0.5);
+            padding: 0px 3px;
         }
 
-        .key.lower {
+        .key .lower {
             font-size: 0.7rem;
             color: rgba(255, 255, 255, 0.5);
+            padding: 0px 3px;
         }
 
         .key.target {
             animation: targetGlow 0.5s ease-in-out infinite;
-            border-color: #ff00ff;
+            border-color: #00f5ff;
             background: linear-gradient(180deg, #ff00ff22 0%, #00f5ff22 100%);
         }
 
@@ -194,13 +211,13 @@
 
             0%,
             100% {
-                box-shadow: 0 0 20px rgba(255, 0, 255, 0.8), inset 0 0 10px rgba(255, 0, 255, 0.3);
-                transform: scale(1);
+                box-shadow: 0 0 20px rgba(0, 245, 255, 0.8), inset 0 0 10px rgba(0, 245, 255, 0.3);
+                /* transform: scale(1); */
             }
 
             50% {
-                box-shadow: 0 0 40px rgba(0, 245, 255, 0.8), inset 0 0 20px rgba(0, 245, 255, 0.3);
-                transform: scale(1.05);
+                box-shadow: 0 0 30px rgba(0, 245, 255, 0.8), inset 0 0 15px rgba(0, 245, 255, 0.3);
+                /* transform: scale(1.05); */
             }
         }
 
@@ -266,6 +283,20 @@
 
         .key.space {
             width: 450px;
+        }
+
+        .key.finger-guide {
+            position: relative;
+        }
+
+        .key.finger-guide::after {
+            content: '';
+            position: absolute;
+            bottom: 2px;
+            width: 12px;
+            height: 2px;
+            background: #fff;
+            animation: guidePulse 2s ease-in-out infinite;
         }
 
         .instructions {
@@ -446,6 +477,37 @@
                 opacity: 0.8;
             }
         }
+
+        .close-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: #191c33;
+            border: 2px solid #00f5ff;
+            color: #00f5ff;
+            font-size: 1.5rem;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+
+        .close-btn:hover {
+            background: rgba(255, 68, 68, 0.4);
+            border-color: #ff4444;
+            color: #ff4444;
+            transform: scale(1.2);
+            box-shadow: 0 0 20px rgba(255, 68, 68, 0.6);
+        }
+
+        .close-btn.active {
+            display: flex;
+        }
     </style>
 </head>
 
@@ -453,6 +515,8 @@
     <div class="background-grid"></div>
     <div class="neon-line top"></div>
     <div class="neon-line bottom"></div>
+
+    <button class="close-btn" id="close-btn">×</button>
 
     <div class="container">
         <h1 class="title">键盘键位练习</h1>
@@ -474,12 +538,21 @@
                 <span class="stat-label">最高连击</span>
                 <span class="stat-value" id="max-combo">0</span>
             </div>
+            <div class="stat-item">
+                <span class="stat-label">今日最高得分</span>
+                <span class="stat-value" id="today-high-score">0</span>
+            </div>
+            <div class="stat-item" style=" cursor: pointer;" onclick="location = 'index.html';">
+                <span class="stat-label">点我</span>
+                <span class="stat-value">进入游戏</span>
+            </div>
         </div>
 
         <div class="target-area">
             <div class="target-letter" id="target-letter">A</div>
-            <div class="combo-display" id="combo-display"></div>
+            <div class="target-letter-lower" id="target-letter-lower">a</div>
         </div>
+        <div class="combo-display" id="combo-display"></div>
 
         <div class="keyboard" id="keyboard">
             <div class="key-row">
@@ -617,7 +690,7 @@
                     <span class="upper">D</span>
                     <span class="lower">d</span>
                 </div>
-                <div class="key" data-key="f">
+                <div class="key finger-guide" data-key="f">
                     <span class="upper">F</span>
                     <span class="lower">f</span>
                 </div>
@@ -629,7 +702,7 @@
                     <span class="upper">H</span>
                     <span class="lower">h</span>
                 </div>
-                <div class="key" data-key="j">
+                <div class="key finger-guide" data-key="j">
                     <span class="upper">J</span>
                     <span class="lower">j</span>
                 </div>
@@ -651,7 +724,7 @@
                 </div>
                 <div class="key enter" data-key="enter">
                     <span class="upper">Enter</span>
-                    <span class="lower">↵</span>
+                    <span class="lower">确认</span>
                 </div>
             </div>
 
@@ -709,15 +782,12 @@
             <div class="key-row">
                 <div class="key ctrl" data-key="ctrl">
                     <span class="upper">Ctrl</span>
-                    <span class="lower">⌃</span>
                 </div>
                 <div class="key" data-key="meta">
                     <span class="upper">Win</span>
-                    <span class="lower">⊞</span>
                 </div>
                 <div class="key" data-key="alt">
                     <span class="upper">Alt</span>
-                    <span class="lower">⌥</span>
                 </div>
                 <div class="key space" data-key=" ">
                     <span class="upper">Space</span>
@@ -725,15 +795,12 @@
                 </div>
                 <div class="key" data-key="alt">
                     <span class="upper">Alt</span>
-                    <span class="lower">⌥</span>
                 </div>
                 <div class="key" data-key="meta">
                     <span class="upper">Win</span>
-                    <span class="lower">⊞</span>
                 </div>
                 <div class="key ctrl" data-key="ctrl">
                     <span class="upper">Ctrl</span>
-                    <span class="lower">⌃</span>
                 </div>
             </div>
         </div>
@@ -751,16 +818,76 @@
         let wrongCount = 0;
         let combo = 0;
         let maxCombo = 0;
+        let todayHighScore = 0;
         let isAnimating = false;
 
         const targetLetterEl = document.getElementById('target-letter');
+        const targetLetterLowerEl = document.getElementById('target-letter-lower');
         const scoreEl = document.getElementById('score');
         const correctEl = document.getElementById('correct');
         const wrongEl = document.getElementById('wrong');
         const maxComboEl = document.getElementById('max-combo');
+        const todayHighScoreEl = document.getElementById('today-high-score');
         const comboDisplayEl = document.getElementById('combo-display');
+        const closeBtn = document.getElementById('close-btn');
+
+        function getTodayHighScore() {
+            const today = new Date().toISOString().split('T')[0];
+            const stored = localStorage.getItem('keyboardEasyHighScore');
+            if (stored) {
+                const data = JSON.parse(stored);
+                if (data.date === today) {
+                    return data.score;
+                }
+            }
+            return 0;
+        }
+
+        function saveTodayHighScore(highScore) {
+            const today = new Date().toISOString().split('T')[0];
+            localStorage.setItem('keyboardEasyHighScore', JSON.stringify({
+                date: today,
+                score: highScore
+            }));
+        }
 
         let audioContext = null;
+        let preferredVoice = null;
+
+        function getPreferredVoice() {
+            if (preferredVoice) return preferredVoice;
+
+            const voices = window.speechSynthesis.getVoices();
+            preferredVoice = voices.find(v => v.lang === 'en-US') ||
+                voices.find(v => v.lang.startsWith('en')) ||
+                voices[0] || null;
+            return preferredVoice;
+        }
+
+        function speakLetter(letter) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+
+                const utterance = new SpeechSynthesisUtterance(letter);
+                utterance.lang = 'en-US';
+                utterance.rate = 1;
+                utterance.pitch = 1;
+                utterance.volume = 0.8;
+
+                const voice = getPreferredVoice();
+                if (voice) {
+                    utterance.voice = voice;
+                }
+
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.onvoiceschanged = function () {
+                preferredVoice = null;
+            };
+        }
 
         function initAudio() {
             if (!audioContext) {
@@ -781,7 +908,7 @@
 
             oscillator.frequency.setValueAtTime(880, audioContext.currentTime);
             oscillator.frequency.exponentialRampToValueAtTime(1760, audioContext.currentTime + 0.1);
-            
+
             gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
             gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
 
@@ -800,7 +927,7 @@
             oscillator.type = 'sawtooth';
             oscillator.frequency.setValueAtTime(150, audioContext.currentTime);
             oscillator.frequency.exponentialRampToValueAtTime(100, audioContext.currentTime + 0.2);
-            
+
             gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
             gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
 
@@ -810,10 +937,10 @@
 
         function playComboSound(comboCount) {
             initAudio();
-            
+
             const notes = [523.25, 659.25, 783.99, 1046.50];
             const startIndex = Math.min(Math.floor(comboCount / 5), notes.length - 1);
-            
+
             notes.slice(startIndex).forEach((freq, index) => {
                 const oscillator = audioContext.createOscillator();
                 const gainNode = audioContext.createGain();
@@ -842,7 +969,7 @@
             noiseSource.buffer = noiseBuffer;
             noiseFilter.type = 'lowpass';
             noiseFilter.frequency.setValueAtTime(1000, audioContext.currentTime);
-            
+
             noiseGain.gain.setValueAtTime(0.1, audioContext.currentTime);
             noiseGain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
 
@@ -862,11 +989,22 @@
             correctEl.textContent = correctCount;
             wrongEl.textContent = wrongCount;
             maxComboEl.textContent = maxCombo;
+            todayHighScoreEl.textContent = todayHighScore;
+            updateCloseButton();
+        }
+
+        function updateCloseButton() {
+            if (todayHighScore >= 10000) {
+                closeBtn.classList.add('active');
+            } else {
+                closeBtn.classList.remove('active');
+            }
         }
 
         function showTargetLetter() {
             currentLetter = getRandomLetter();
             targetLetterEl.textContent = currentLetter;
+            targetLetterLowerEl.textContent = currentLetter.toLowerCase();
 
             document.querySelectorAll('.key').forEach(key => {
                 key.classList.remove('target');
@@ -876,6 +1014,8 @@
             if (targetKey) {
                 targetKey.classList.add('target');
             }
+
+            speakLetter(currentLetter);
         }
 
         function createParticles(element, color) {
@@ -993,7 +1133,7 @@
                 }
 
                 playCorrectSound();
-                
+
                 combo++;
                 if (combo > maxCombo) {
                     maxCombo = combo;
@@ -1003,6 +1143,10 @@
                 const comboBonus = Math.floor(combo / 5) * 5;
                 const totalScore = baseScore + comboBonus;
                 score += totalScore;
+                if (score > todayHighScore) {
+                    todayHighScore = score;
+                    saveTodayHighScore(todayHighScore);
+                }
                 correctCount++;
 
                 if (combo >= 5) {
@@ -1022,7 +1166,7 @@
                 showTargetLetter();
             } else {
                 playWrongSound();
-                
+
                 if (pressedKeyEl) {
                     pressedKeyEl.classList.add('wrong');
                     isAnimating = true;
@@ -1062,6 +1206,11 @@
             initAudio();
         }, { once: true });
 
+        closeBtn.addEventListener('click', () => {
+            window.close();
+        });
+
+        todayHighScore = getTodayHighScore();
         showTargetLetter();
         updateStats();
     </script>
